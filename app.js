@@ -1,0 +1,218 @@
+"use strict";
+(() => {
+  const $ = id => document.getElementById(id);
+  const el = (tag, text, cls) => {const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
+  const STORE="organon-info-settings-v1";
+  const themes={
+    organon:{name:"Organon Default",colors:{bg:"#181919",card:"#292A24",primary:"#E0A360",secondary:"#896B49",accent:"#75B2DE",text:"#F0EBCB",muted:"#C0BBA6",border:"#896B49"}},
+    lcars:{name:"LCARS (Modern Picard)",colors:{bg:"#000000",card:"#000000",primary:"#313748",secondary:"#53596C",accent:"#80C8EC",text:"#9FA5B8",muted:"#9FA5B8",border:"#53596C"}},
+    pixel:{name:"8-bit",colors:{bg:"#012318",card:"#195532",primary:"#6DBA68",secondary:"#195532",accent:"#D6F7B0",text:"#D6F7B0",muted:"#A6D99A",border:"#6DBA68"}},
+    neon:{name:"Modern Neon",colors:{bg:"#121A26",card:"#251E49",primary:"#4376E9",secondary:"#7341CD",accent:"#FCB25C",text:"#F5F5FA",muted:"#C8C5E0",border:"#D649A1"}}
+  };
+  const labels={bg:"Background",card:"Cards",primary:"Primary",secondary:"Secondary",accent:"Accent",text:"Text",muted:"Secondary text",border:"Border"};
+  const palettes=Array.isArray(window.ORGANON_PALETTES)?window.ORGANON_PALETTES:[];
+  const modules={
+    clock:{name:"Clock",icon:"🕒",pixel:"◷",description:"Time and date in a selected time zone."},
+    weather:{name:"Weather",icon:"🌤️",pixel:"☀",description:"Current conditions and forecast from Open-Meteo."},
+    transport:{name:"Transport",icon:"🚆",pixel:"▦",description:"Berlin/Brandenburg departures, with the full Organon Transit tool available separately."}
+  };
+  const own=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
+  const hex=v=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v);
+  const bounded=(v,d,min,max)=>Number.isInteger(v)?Math.min(max,Math.max(min,v)):d;
+  const uid=()=>globalThis.crypto?.randomUUID?.()||"card-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10);
+  const validZone=z=>{try{new Intl.DateTimeFormat("en",{timeZone:z});return typeof z==="string"&&z.length<=100}catch{return false}};
+  const defaultConfig=type=>type==="clock"?{zone:"Europe/Berlin"}:type==="weather"?{name:"Berlin, Germany",lat:52.52,lon:13.405}:{id:"",name:""};
+  const freshCard=(type,x=0,y=0)=>({id:uid(),type,x,y,w:4,h:type==="weather"?4:3,config:defaultConfig(type)});
+  const defaults=()=>({version:1,theme:"organon",appearances:{},cards:[freshCard("clock",0,0),freshCard("weather",4,0),freshCard("transport",8,0)]});
+  function cleanConfig(type,c){
+    if(type==="clock")return {zone:validZone(c?.zone)?c.zone:"Europe/Berlin"};
+    if(type==="weather"&&typeof c?.name==="string"&&c.name.trim()&&c.name.length<=150&&Number.isFinite(c.lat)&&Math.abs(c.lat)<=90&&Number.isFinite(c.lon)&&Math.abs(c.lon)<=180)return {name:c.name,lat:c.lat,lon:c.lon};
+    if(type==="transport"&&typeof c?.id==="string"&&c.id.length<=100&&typeof c?.name==="string"&&c.name.length<=150)return {id:c.id,name:c.name};
+    return defaultConfig(type);
+  }
+  function validate(raw){
+    if(!raw||raw.version!==1||!Array.isArray(raw.cards)||!own(themes,raw.theme))throw Error("Unsupported or invalid Organon Info settings file.");
+    const result={version:1,theme:raw.theme,appearances:{},cards:[]}, ids=new Set();
+    for(const [key,a] of Object.entries(raw.appearances||{})){
+      if(!own(themes,key)||!a||typeof a!=="object")continue;
+      const colors={};for(const role of Object.keys(labels))if(hex(a.colors?.[role]))colors[role]=a.colors[role];
+      result.appearances[key]={palette:palettes.some(p=>p.id===a.palette)?a.palette:"default",colors};
+    }
+    for(const c of raw.cards){
+      if(!c||!own(modules,c.type))throw Error("Unknown card type.");
+      let id=typeof c.id==="string"&&/^[a-zA-Z0-9_-]{1,80}$/.test(c.id)&&!ids.has(c.id)?c.id:uid();ids.add(id);
+      const w=bounded(c.w,4,2,12),h=bounded(c.h,3,2,12);
+      result.cards.push({id,type:c.type,x:bounded(c.x,0,0,12-w),y:bounded(c.y,0,0,10000),w,h,config:cleanConfig(c.type,c.config)});
+    }
+    return result;
+  }
+  let state=defaults(), editing=false, page="dashboard", grid=null, rebuilding=false;
+  try{const saved=localStorage.getItem(STORE);if(saved)state=validate(JSON.parse(saved))}catch(e){$("notice").textContent="Saved settings could not be loaded. Using defaults."}
+  const serviceConfigs={clock:defaultConfig("clock"),weather:defaultConfig("weather"),transport:defaultConfig("transport")};
+  const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(state));return true}catch{$("notice").textContent="Browser storage unavailable. Export settings to keep your setup.";return false}};
+  const setStatus=(s)=>{$("settings-status").textContent=s};
+  function activeAppearance(){return state.appearances[state.theme]||{palette:"default",colors:{}}}
+  function resolvedColors(){
+    const a=activeAppearance(),colors={...themes[state.theme].colors},p=palettes.find(p=>p.id===a.palette);
+    if(p){const t=p.tokens;Object.assign(colors,{primary:t[0],bg:t[1],card:t[2],text:t[3],muted:t[4],border:t[5],secondary:t[7],accent:p.roles?.secondary||t[0]})}
+    return {...colors,...a.colors};
+  }
+  function applyAppearance(){
+    document.documentElement.dataset.theme=state.theme;
+    const c=resolvedColors();for(const [k,v] of Object.entries(c))document.documentElement.style.setProperty("--"+k,v);document.documentElement.style.setProperty("--signal",state.theme==="lcars"&&activeAppearance().palette==="default"&&!activeAppearance().colors.accent?"#D55138":c.accent);
+    // Keep theme identity and only change icon representation.
+    document.querySelectorAll(".card[data-type]").forEach(card=>{const m=modules[card.dataset.type];card.querySelector(".card-icon").textContent=state.theme==="pixel"?m.pixel:m.icon});
+    $("theme").value=state.theme;$("palette").value=activeAppearance().palette;
+    $("colour-controls").querySelectorAll("input").forEach(i=>i.value=c[i.dataset.role]);
+    $("swatches").replaceChildren(...Object.entries(c).map(([k,v])=>{const s=el("span");s.style.backgroundColor=v;s.title=labels[k]+": "+v;return s}));
+    $("font-status").textContent="";
+    if(state.theme==="lcars"&&document.fonts){document.fonts.load('400 16px Antonio').then(f=>{if(state.theme==="lcars"&&!f.length)$("font-status").textContent=" · Antonio font not loaded"}).catch(()=>{if(state.theme==="lcars")$("font-status").textContent=" · Antonio font not loaded"})}
+  }
+  for(const [key,t] of Object.entries(themes)){$("theme").append(new Option(t.name,key))}
+  $("palette").append(new Option("Theme default","default"));
+  for(const p of palettes)$("palette").append(new Option(p.name,p.id));
+  for(const [role,label] of Object.entries(labels)){const l=el("label",label),i=el("input");i.type="color";i.dataset.role=role;i.setAttribute("aria-label",label);l.append(i);$("colour-controls").append(l);
+    i.addEventListener("input",()=>{const a=activeAppearance();state.appearances[state.theme]={palette:a.palette,colors:{...a.colors,[role]:i.value}};applyAppearance();save()})}
+  $("theme").addEventListener("change",e=>{state.theme=e.target.value;applyAppearance();save()});
+  $("palette").addEventListener("change",e=>{state.appearances[state.theme]={palette:e.target.value,colors:{}};applyAppearance();save()});
+  $("reset-colours").addEventListener("click",()=>{delete state.appearances[state.theme];applyAppearance();save()});
+  $("settings").addEventListener("click",()=>{$("settings-dialog").showModal();setStatus("")});
+  $("export-settings").addEventListener("click",()=>{
+    captureLayout();const blob=new Blob([JSON.stringify(state,null,2)+"\n"],{type:"application/json"}),url=URL.createObjectURL(blob),a=el("a");a.href=url;a.download="organon-info-settings.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setStatus("Settings exported.");
+  });
+  $("import-settings").addEventListener("click",()=>$("import-file").click());
+  $("import-file").addEventListener("change",async e=>{
+    const f=e.target.files[0];if(!f)return;
+    try{if(f.size>2e6)throw Error("Settings file is too large.");const next=validate(JSON.parse(await f.text()));state=next;applyAppearance();renderDashboard();save();if(page!=="dashboard")renderService();setStatus("Settings restored.")}
+    catch(err){setStatus(err.message||"Unable to import settings.")}finally{e.target.value=""}
+  });
+  const weatherCache=new Map(), pendingWeather=new Map(), weatherTTL=10*60*1000;
+  async function getWeather(c,force=false){
+    const key=c.lat+","+c.lon,entry=weatherCache.get(key);
+    if(!force&&entry&&Date.now()-entry.at<weatherTTL)return entry;
+    if(pendingWeather.has(key))return pendingWeather.get(key);
+    const q=new URLSearchParams({latitude:String(c.lat),longitude:String(c.lon),current:"temperature_2m,apparent_temperature,weather_code,wind_speed_10m",daily:"temperature_2m_max,temperature_2m_min,weather_code",timezone:"auto",forecast_days:"3"});
+    const p=(async()=>{const response=await fetch("https://api.open-meteo.com/v1/forecast?"+q,{signal:AbortSignal.timeout(15000)});if(!response.ok)throw Error("Weather service returned "+response.status);const data=await response.json();if(!Number.isFinite(data.current?.temperature_2m))throw Error("Weather data unavailable");const entry={data,at:Date.now()};weatherCache.set(key,entry);return entry})().finally(()=>pendingWeather.delete(key));
+    pendingWeather.set(key,p);return p;
+  }
+  function weatherLabel(code){if(code===0)return ["☀️","Clear"];if(code<=3)return ["🌤️","Cloudy / partly cloudy"];if(code<=48)return ["🌫️","Fog"];if(code<=67)return ["🌧️","Rain or drizzle"];if(code<=77)return ["❄️","Snow"];if(code<=82)return ["🌦️","Showers"];if(code<=86)return ["🌨️","Snow showers"];return ["⛈️","Thunderstorm"]}
+  function renderWeather(body,c,onChange){
+    const form=el("form",undefined,"weather-form"),input=el("input",undefined,"weather-input");input.type="search";input.placeholder="Search city";input.required=true;input.setAttribute("aria-label","Search city");
+    const search=el("button","Find city");search.type="submit";const options=el("div"),status=el("p","Loading weather…","muted"),output=el("div");status.setAttribute("role","status");
+    form.append(input,search,options);body.append(form,el("p",c.name,"muted"),output,status);
+    const update=async(force=false)=>{status.textContent="Loading weather…";try{const {data,at}=await getWeather(c,force);if(!output.isConnected)return;const w=data.current,[symbol,description]=weatherLabel(w.weather_code);output.replaceChildren();const row=el("div",undefined,"row");row.append(el("span",state.theme==="pixel"?({0:"☀",1:"☀",2:"☁",3:"☁"}[w.weather_code]|| (w.weather_code<=48?"≋":w.weather_code>=71&&w.weather_code<=77?"❄":"☂")):state.theme==="lcars"?"◇":symbol,"weather-icon"),el("span",Math.round(w.temperature_2m)+"°C","metric"));output.append(row,el("p",description),el("p","Feels like "+Math.round(w.apparent_temperature)+"° · Wind "+Math.round(w.wind_speed_10m)+" km/h","muted"));
+      if(data.daily?.time)for(let i=0;i<data.daily.time.length;i++){const day=el("p",data.daily.time[i]+"   "+Math.round(data.daily.temperature_2m_min[i])+"° / "+Math.round(data.daily.temperature_2m_max[i])+"°","muted");output.append(day)}
+      status.textContent="Updated "+new Date(at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+" · Open-Meteo";
+    }catch(err){status.textContent="Weather unavailable. "+err.message+"; retry below."}};
+    form.addEventListener("submit",async e=>{e.preventDefault();options.replaceChildren(el("p","Searching…","muted"));search.disabled=true;
+      try{const q=new URLSearchParams({name:input.value.trim(),count:"5",language:"en",format:"json"}),r=await fetch("https://geocoding-api.open-meteo.com/v1/search?"+q,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error("City search unavailable");const d=await r.json();options.replaceChildren();
+        for(const loc of d.results||[]){const name=[loc.name,loc.admin1,loc.country].filter(Boolean).join(", "),b=el("button",name);b.type="button";b.addEventListener("click",()=>onChange({name,lat:loc.latitude,lon:loc.longitude}));options.append(b)}if(!options.children.length)options.append(el("p","No locations found.","muted"));
+      }catch(err){options.replaceChildren(el("p",err.message,"muted"))}finally{search.disabled=false}});
+    const refresh=el("button","Refresh");refresh.type="button";refresh.addEventListener("click",()=>update(true));body.append(refresh);const source=el("a","Weather data: Open-Meteo");source.href="https://open-meteo.com/";source.target="_blank";source.rel="noopener noreferrer";const attribution=el("p");attribution.append(source);body.append(attribution);update();
+  }
+  function updateClocks(){document.querySelectorAll("[data-clock-zone]").forEach(t=>{const z=t.dataset.clockZone,now=new Date();t.querySelector(".metric").textContent=new Intl.DateTimeFormat("en-GB",{timeZone:z,hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(now);t.querySelector(".clock-date").textContent=new Intl.DateTimeFormat("en-GB",{timeZone:z,dateStyle:"full"}).format(now)})}
+  function renderClock(body,c,onChange){
+    const t=el("div");t.dataset.clockZone=c.zone;t.append(el("div","--:--:--","metric"),el("div","","clock-date"),el("p",c.zone,"muted"));body.append(t);
+    const l=el("label","Time zone (IANA)"),i=el("input",undefined,"weather-input");i.value=c.zone;i.required=true;const f=el("form");l.append(i);const b=el("button","Set time zone");b.type="submit";const s=el("p","","muted");f.append(l,b,s);body.append(f);
+    f.addEventListener("submit",e=>{e.preventDefault();if(!validZone(i.value.trim())){s.textContent="Enter a valid IANA zone, e.g. Europe/Berlin.";return}onChange({zone:i.value.trim()})});updateClocks();
+  }
+  // Reuse the established Organon Transit request/validation contract.
+  // Source: Organon/tools/transit/index.html; VBB primary, BVG fallback.
+  const transitAPI="https://v6.vbb.transport.rest",transitFallback="https://v6.bvg.transport.rest";
+  const transitCache=new Map(),transitPending=new Map();
+  async function transitRequest(path,valid){
+    let last;
+    for(const base of [transitAPI,transitFallback]){
+      try{
+        const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+        try{const response=await fetch(base+path,{signal:controller.signal,cache:"no-store"});
+          if(!response.ok)throw Error("HTTP "+response.status);
+          const data=await response.json();if(!valid(data))throw Error("Unexpected transit response");
+          return {data,base};
+        }finally{clearTimeout(timeout)}
+      }catch(e){last=e}
+    }
+    throw last||Error("Transit unavailable");
+  }
+  async function getDepartures(c,force=false){
+    const previous=transitCache.get(c.id);
+    if(!force&&previous&&Date.now()-previous.at<60000)return previous;
+    if(transitPending.has(c.id))return transitPending.get(c.id);
+    const path="/stops/"+encodeURIComponent(c.id)+"/departures?"+new URLSearchParams({duration:"30",results:"30",remarks:"true",language:"en"});
+    const p=(async()=>{const {data,base}=await transitRequest(path,d=>Array.isArray(d?.departures)||Array.isArray(d));
+      const rows=Array.isArray(data)?data:data.departures;
+      const result={rows,base,at:Date.now()};transitCache.set(c.id,result);return result
+    })().finally(()=>transitPending.delete(c.id));
+    transitPending.set(c.id,p);return p;
+  }
+  function updateCountdowns(){document.querySelectorAll("[data-departure]").forEach(n=>{
+    const time=Number(n.dataset.departure),minutes=Math.ceil((time-Date.now())/60000);
+    n.textContent=minutes<0?"Departed":minutes===0?"Now":minutes+" min"
+  })}
+  function renderTransport(body,c,onChange){
+    const f=el("form",undefined,"weather-form"),input=el("input",undefined,"weather-input");input.type="search";input.required=true;input.placeholder="Search Berlin / Brandenburg stop";input.setAttribute("aria-label","Search transport stop");
+    const search=el("button","Find stop");search.type="submit";const options=el("div"),status=el("p",c.id?"Loading departures…":"Choose a stop to see departures.","muted"),output=el("div");status.setAttribute("role","status");
+    f.append(input,search,options);body.append(f,el("p",c.name||"No stop selected","muted"),output,status);
+    const refresh=async(force=false)=>{if(!c.id)return;status.textContent="Loading departures…";
+      try{const {rows,base,at}=await getDepartures(c,force);if(!output.isConnected)return;output.replaceChildren();
+        const active=rows.filter(d=>!d.cancelled&&Number.isFinite(Date.parse(d.when||d.plannedWhen))&&Date.parse(d.when||d.plannedWhen)>=Date.now()-60000).sort((a,b)=>Date.parse(a.when||a.plannedWhen)-Date.parse(b.when||b.plannedWhen)).slice(0,8);
+        for(const d of active){const row=el("div",undefined,"departure-row"),line=el("span",d.line?.name||"Service","line-badge"),destination=el("span",d.direction||d.destination?.name||"Destination not supplied","destination"),time=el("strong");time.dataset.departure=String(Date.parse(d.when||d.plannedWhen));row.append(line,destination,time);output.append(row)}
+        if(!active.length)output.append(el("p","No upcoming departures returned.","muted"));
+        updateCountdowns();status.textContent="Updated "+new Date(at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+" · "+(base===transitAPI?"VBB":"BVG fallback");
+      }catch(err){status.textContent="Departures unavailable: "+err.message+(output.children.length?" · Previous results may be stale.":"")}
+    };
+    f.addEventListener("submit",async e=>{e.preventDefault();options.replaceChildren(el("p","Searching…","muted"));search.disabled=true;
+      try{const {data}=await transitRequest("/locations?"+new URLSearchParams({query:input.value.trim(),results:"15",stops:"true",addresses:"false",poi:"false",language:"en"}),Array.isArray);
+        options.replaceChildren();for(const s of data.filter(s=>s.id&&s.name&&["stop","station"].includes(s.type))){const b=el("button",s.name);b.type="button";b.addEventListener("click",()=>onChange({id:String(s.id),name:s.name}));options.append(b)}if(!options.children.length)options.append(el("p","No stops found.","muted"));
+      }catch(err){options.replaceChildren(el("p","Search failed: "+err.message,"muted"))}finally{search.disabled=false}
+    });
+    if(c.id){const b=el("button","Refresh departures");b.type="button";b.addEventListener("click",()=>refresh(true));body.append(b);refresh()}
+    const a=el("a","Open full Organon Transit tool ↗");a.href="https://cinaedvsstudios.github.io/Organon/tools/transit/";a.target="_blank";a.rel="noopener noreferrer";const p=el("p");p.append(a);body.append(p);
+  }
+  function content(card,c,onChange){const body=card.querySelector(".card-body");body.replaceChildren();if(c.type==="clock")renderClock(body,c.config,onChange);else if(c.type==="weather")renderWeather(body,c.config,onChange);else renderTransport(body,c.config,onChange)}
+  function makeCard(c,service=false){
+    const card=$("card-template").content.firstElementChild.cloneNode(true),m=modules[c.type];card.dataset.type=c.type;card.querySelector("h3").textContent=m.name;card.querySelector(".card-icon").textContent=state.theme==="pixel"?m.pixel:m.icon;
+    const onChange=cfg=>{c.config=cleanConfig(c.type,cfg);if(service)serviceConfigs[c.type]=c.config;else save();content(card,c,onChange)};
+    card.querySelector(".remove").addEventListener("click",()=>{captureLayout();state.cards=state.cards.filter(x=>x.id!==c.id);renderDashboard();save()});
+    const move=delta=>{captureLayout();const i=state.cards.findIndex(x=>x.id===c.id),j=i+delta;if(j<0||j>=state.cards.length)return;[state.cards[i],state.cards[j]]=[state.cards[j],state.cards[i]];repack();renderDashboard();save()};
+    card.querySelector(".move-up").addEventListener("click",()=>move(-1));card.querySelector(".move-down").addEventListener("click",()=>move(1));
+    card.querySelector(".resize").addEventListener("click",()=>{captureLayout();c.w=c.w<6?6:c.w<12?12:4;c.h=c.h===3?4:3;repack();renderDashboard();save()});
+    // Populate after attaching to the DOM, so asynchronous results can test isConnected.
+    return {card,mount:()=>content(card,c,onChange)};
+  }
+  function repack(){let x=0,y=0,rowHeight=0;for(const c of state.cards){if(x+c.w>12){x=0;y+=rowHeight;rowHeight=0}c.x=x;c.y=y;x+=c.w;rowHeight=Math.max(rowHeight,c.h)}}
+  const dashboard=$("dashboard");
+  function captureLayout(){
+    if(!grid||rebuilding||page!=="dashboard")return;
+    const saved=grid.save(false);if(!Array.isArray(saved))return;
+    for(const n of saved){const c=state.cards.find(x=>x.id===String(n.id));if(c){c.x=n.x??0;c.y=n.y??0;c.w=n.w??4;c.h=n.h??3}}
+    state.cards.sort((a,b)=>a.y-b.y||a.x-b.x);
+  }
+  function renderDashboard(){
+    rebuilding=true;if(grid){grid.destroy(false);grid=null}
+    dashboard.replaceChildren();dashboard.classList.add("fallback");dashboard.classList.toggle("editing",editing);
+    const mounts=[];
+    for(const c of state.cards){const item=el("div",undefined,"grid-stack-item"),wrap=el("div",undefined,"grid-stack-item-content"),{card,mount}=makeCard(c);
+      for(const k of ["id","x","y","w","h"])item.setAttribute("gs-"+k,String(c[k]));
+      item.setAttribute("gs-min-w","2");item.setAttribute("gs-min-h","2");item.style.setProperty("--span",c.w);item.style.setProperty("--height",c.h*100+"px");wrap.append(card);item.append(wrap);dashboard.append(item);mounts.push(mount)}
+    if(!state.cards.length)dashboard.append(el("p","No cards yet. Choose Add card to begin.","empty"));
+    if(window.GridStack&&state.cards.length&&page==="dashboard"){
+      try{dashboard.classList.remove("fallback");grid=GridStack.init({column:12,cellHeight:100,margin:6,animate:true,handle:".card-head",columnOpts:{breakpoints:[{w:600,c:1},{w:900,c:6}]}},dashboard);grid.enableMove(editing);grid.enableResize(editing);grid.on("change",()=>{if(!rebuilding){captureLayout();save()}});$("notice").textContent=""}
+      catch(e){grid=null;dashboard.classList.add("fallback");$("notice").textContent="Drag-and-resize unavailable. Use edit controls to move or resize cards."}
+    }else if(!window.GridStack)$("notice").textContent="GridStack unavailable. Use edit controls to move or resize cards.";
+    for(const mount of mounts)mount();rebuilding=false;updateClocks();
+  }
+  function renderService(){const area=$("service-page");area.replaceChildren();const c={id:"service-"+page,type:page,config:serviceConfigs[page]};const {card,mount}=makeCard(c,true);card.classList.add("service-card");area.append(card);mount();updateClocks()}
+  function navigate(next){
+    if(next===page)return;captureLayout();save();page=next;document.querySelectorAll("[data-page]").forEach(b=>b.setAttribute("aria-current",b.dataset.page===page?"page":"false"));$("page-title").textContent=page==="dashboard"?"Dashboard":modules[page].name;$("page-subtitle").textContent=page==="dashboard"?"Your information, at a glance.":modules[page].description;
+    dashboard.hidden=page!=="dashboard";$("dashboard-actions").hidden=page!=="dashboard";$("service-page").hidden=page==="dashboard";if(page==="dashboard"){$("service-page").replaceChildren();renderDashboard()}else renderService();
+  }
+  document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));
+  $("edit-layout").addEventListener("click",()=>{editing=!editing;$("edit-layout").setAttribute("aria-pressed",String(editing));$("edit-layout").textContent=editing?"Done editing":"Edit layout";dashboard.classList.toggle("editing",editing);if(grid){grid.enableMove(editing);grid.enableResize(editing)}captureLayout();save()});
+  $("add-card").addEventListener("click",()=>$("card-dialog").showModal());
+  for(const [type,m] of Object.entries(modules)){const b=el("button",m.icon+" "+m.name+" — "+m.description);b.type="button";b.addEventListener("click",()=>{captureLayout();const y=state.cards.reduce((v,c)=>Math.max(v,c.y+c.h),0);state.cards.push(freshCard(type,0,y));renderDashboard();save();$("card-dialog").close()});$("card-library").append(b)}
+  document.addEventListener("visibilitychange",()=>document.body.classList.toggle("paused",document.hidden));
+  setInterval(()=>{if(!document.hidden){updateClocks();updateCountdowns()}},1000);
+  document.querySelector('[data-page="dashboard"]').setAttribute("aria-current","page");
+  applyAppearance();renderDashboard();save();
+})();

@@ -1,0 +1,552 @@
+{
+  "source": "F:\\GITHUB\\OrganonGallery\\palettes.js",
+  "source_sha256": "6b623ca92465afce0e7377899546b87f18e1a02434df6da20e79ef5359c752aa",
+  "retrieved": "2026-12-15",
+  "palettes": [
+    {
+      "id": "original",
+      "name": "Studio",
+      "colors": [
+        "#6267B0",
+        "#EDF0F7",
+        "#343E50"
+      ],
+      "tokens": [
+        "#6267b0",
+        "#ffffff",
+        "#f1f3f8",
+        "#293448",
+        "#59657a",
+        "#b8c2d2",
+        "#ffffff",
+        "#e9ecf8"
+      ],
+      "roles": {
+        "primary": "#6267b0",
+        "secondary": "#EDF0F7",
+        "tertiary": "#343E50",
+        "fourth": "#343E50"
+      }
+    },
+    {
+      "id": "lcars",
+      "name": "LCARS",
+      "colors": [
+        "#FFB879",
+        "#BC99ED",
+        "#16131D"
+      ],
+      "tokens": [
+        "#ffb879",
+        "#16131d",
+        "#262132",
+        "#ede5fa",
+        "#c6bad5",
+        "#756482",
+        "#16131d",
+        "#4b355b"
+      ],
+      "roles": {
+        "primary": "#ffb879",
+        "secondary": "#BC99ED",
+        "tertiary": "#16131D",
+        "fourth": "#16131D"
+      }
+    },
+    {
+      "id": "cyberpunk",
+      "name": "Cyberpunk",
+      "colors": [
+        "#000000",
+        "#2CFF05",
+        "#BF00FF",
+        "#2D2D2D",
+        "#E8FF59",
+        "#ED58BD",
+        "#00F0FF"
+      ],
+      "tokens": [
+        "#2cff05",
+        "#000000",
+        "#2d2d2d",
+        "#f2f2ff",
+        "#b9b9cf",
+        "#656574",
+        "#000000",
+        "#32203d"
+      ],
+      "roles": {
+        "primary": "#2CFF05",
+        "secondary": "#BF00FF",
+        "tertiary": "#00F0FF",
+        "fourth": "#ED58BD"
+      }
+    },
+    {
+      "id": "windows",
+      "name": "Windows Default",
+      "colors": [
+        "#0078D4",
+        "#EAF4FF",
+        "#243447"
+      ],
+      "tokens": [
+        "#0078d4",
+        "#ffffff",
+        "#f2f7fc",
+        "#243447",
+        "#52687e",
+        "#a7bfd3",
+        "#ffffff",
+        "#e3f1ff"
+      ],
+      "roles": {
+        "primary": "#0078d4",
+        "secondary": "#EAF4FF",
+        "tertiary": "#243447",
+        "fourth": "#243447"
+      }
+    },
+    {
+      "id": "cherry",
+      "name": "Cherry Blossom",
+      "colors": [
+        "#D3D3FF",
+        "#9400D3",
+        "#D8BFD8",
+        "#ED80E9"
+      ],
+      "tokens": [
+        "#9400d3",
+        "#fdf9ff",
+        "#d3d3ff",
+        "#38203f",
+        "#66516c",
+        "#ae8caf",
+        "#ffffff",
+        "#d8bfd8"
+      ],
+      "roles": {
+        "primary": "#9400d3",
+        "secondary": "#D3D3FF",
+        "tertiary": "#D8BFD8",
+        "fourth": "#ED80E9"
+      }
+    },
+    {
+      "id": "spring",
+      "name": "Springtime",
+      "colors": [
+        "#3D7C52",
+        "#EDF5DE",
+        "#293E31"
+      ],
+      "tokens": [
+        "#3d7c52",
+        "#fcfef9",
+        "#f0f5e8",
+        "#293e31",
+        "#52684d",
+        "#a6b99a",
+        "#ffffff",
+        "#e3efcf"
+      ],
+      "roles": {
+        "primary": "#3d7c52",
+        "secondary": "#EDF5DE",
+        "tertiary": "#293E31",
+        "fourth": "#293E31"
+      }
+    },
+    {
+      "id": "ink-wash",
+      "name": "Ink Wash",
+      "colors": [
+        "#4A4A4A",
+        "#CBCBCB",
+        "#FFFFE3",
+        "#6D8196"
+      ],
+      "tokens": [
+        "#4a4a4a",
+        "#ffffe3",
+        "#cbcbcb",
+        "#303030",
+        "#4a4a4a",
+        "#6d8196",
+        "#ffffff",
+        "#e5e6d0"
+      ],
+      "roles": {
+        "primary": "#4a4a4a",
+        "secondary": "#CBCBCB",
+        "tertiary": "#FFFFE3",
+        "fourth": "#6D8196"
+      }
+    },
+    {
+      "id": "burnt-sienna",
+      "name": "Burnt Sienna",
+      "colors": [
+        "#E35336",
+        "#F5F5DC",
+        "#F4A460",
+        "#A0522D"
+      ],
+      "tokens": [
+        "#a0522d",
+        "#f5f5dc",
+        "#f4a460",
+        "#44271b",
+        "#6c3924",
+        "#a0522d",
+        "#ffffff",
+        "#f7d6ad"
+      ],
+      "roles": {
+        "primary": "#a0522d",
+        "secondary": "#E35336",
+        "tertiary": "#F5F5DC",
+        "fourth": "#F4A460"
+      }
+    },
+    {
+      "id": "desert-dusk",
+      "name": "Desert Dusk",
+      "colors": [
+        "#A2574F",
+        "#E68057",
+        "#BF7587",
+        "#993A8B"
+      ],
+      "tokens": [
+        "#993a8b",
+        "#fff7f4",
+        "#e68057",
+        "#442a34",
+        "#75434d",
+        "#a2574f",
+        "#ffffff",
+        "#e9c4cc"
+      ],
+      "roles": {
+        "primary": "#993a8b",
+        "secondary": "#A2574F",
+        "tertiary": "#E68057",
+        "fourth": "#BF7587"
+      }
+    },
+    {
+      "id": "zesty-lemon",
+      "name": "Zesty Lemon",
+      "colors": [
+        "#FFFF66",
+        "#FFE566",
+        "#D6D58B",
+        "#B3B347"
+      ],
+      "tokens": [
+        "#ffff66",
+        "#fffef0",
+        "#d6d58b",
+        "#383817",
+        "#62622b",
+        "#898932",
+        "#343411",
+        "#ffe566"
+      ],
+      "roles": {
+        "primary": "#ffff66",
+        "secondary": "#FFE566",
+        "tertiary": "#D6D58B",
+        "fourth": "#B3B347"
+      }
+    },
+    {
+      "id": "california-beaches",
+      "name": "California Beaches",
+      "colors": [
+        "#FFC067",
+        "#66F4FF",
+        "#66C4FF",
+        "#7D99AA"
+      ],
+      "tokens": [
+        "#66c4ff",
+        "#f5fdff",
+        "#66f4ff",
+        "#183c50",
+        "#36596e",
+        "#7d99aa",
+        "#153347",
+        "#ffc067"
+      ],
+      "roles": {
+        "primary": "#66C4FF",
+        "secondary": "#FFC067",
+        "tertiary": "#66F4FF",
+        "fourth": "#7D99AA"
+      }
+    },
+    {
+      "id": "sunny-day",
+      "name": "Sunny Day",
+      "colors": [
+        "#FFBF00",
+        "#807040",
+        "#007EFF",
+        "#2400FF"
+      ],
+      "tokens": [
+        "#2400ff",
+        "#fffdf1",
+        "#ffbf00",
+        "#27243b",
+        "#585036",
+        "#807040",
+        "#ffffff",
+        "#e6f0ff"
+      ],
+      "roles": {
+        "primary": "#2400ff",
+        "secondary": "#FFBF00",
+        "tertiary": "#807040",
+        "fourth": "#007EFF"
+      }
+    },
+    {
+      "id": "bubblegum-pop",
+      "name": "Bubblegum Pop",
+      "colors": [
+        "#FF69B4",
+        "#069494",
+        "#FFFFFF",
+        "#00F0FF"
+      ],
+      "tokens": [
+        "#069494",
+        "#ffffff",
+        "#ffe1f0",
+        "#35303e",
+        "#674259",
+        "#9d687f",
+        "#ffffff",
+        "#b9f8fc"
+      ],
+      "roles": {
+        "primary": "#069494",
+        "secondary": "#FF69B4",
+        "tertiary": "#FFFFFF",
+        "fourth": "#00F0FF"
+      }
+    },
+    {
+      "id": "cool-revival",
+      "name": "Cool Revival",
+      "colors": [
+        "#00FFFF",
+        "#00AEFF",
+        "#00DE94",
+        "#00F552"
+      ],
+      "tokens": [
+        "#00aeff",
+        "#f6ffff",
+        "#a9ffe0",
+        "#153c42",
+        "#375b62",
+        "#42908b",
+        "#102f3b",
+        "#00ffff"
+      ],
+      "roles": {
+        "primary": "#00aeff",
+        "secondary": "#00FFFF",
+        "tertiary": "#00DE94",
+        "fourth": "#00F552"
+      }
+    },
+    {
+      "id": "neon-jungle",
+      "name": "Neon Jungle",
+      "colors": [
+        "#89F336",
+        "#38A711",
+        "#F23598",
+        "#A835F2"
+      ],
+      "tokens": [
+        "#89f336",
+        "#151b13",
+        "#263823",
+        "#f0ffe7",
+        "#b5cfac",
+        "#729064",
+        "#16200c",
+        "#41214e"
+      ],
+      "roles": {
+        "primary": "#89f336",
+        "secondary": "#38A711",
+        "tertiary": "#F23598",
+        "fourth": "#A835F2"
+      }
+    },
+    {
+      "id": "pop-art",
+      "name": "Pop Art",
+      "colors": [
+        "#00F0FF",
+        "#FF46A2",
+        "#FFFF00",
+        "#EE4B2B"
+      ],
+      "tokens": [
+        "#ffff00",
+        "#ffffff",
+        "#00f0ff",
+        "#28212d",
+        "#534257",
+        "#725b7b",
+        "#28212d",
+        "#ffb5d9"
+      ],
+      "roles": {
+        "primary": "#ffff00",
+        "secondary": "#00F0FF",
+        "tertiary": "#FF46A2",
+        "fourth": "#EE4B2B"
+      }
+    },
+    {
+      "id": "cobalt-sky",
+      "name": "Cobalt Sky",
+      "colors": [
+        "#0047AB",
+        "#000080",
+        "#82C8E5",
+        "#6D8196"
+      ],
+      "tokens": [
+        "#0047ab",
+        "#f8fcff",
+        "#82c8e5",
+        "#000080",
+        "#3f566d",
+        "#6d8196",
+        "#ffffff",
+        "#d1e9f5"
+      ],
+      "roles": {
+        "primary": "#0047ab",
+        "secondary": "#000080",
+        "tertiary": "#82C8E5",
+        "fourth": "#6D8196"
+      }
+    },
+    {
+      "id": "salt-and-pepper",
+      "name": "Salt and Pepper",
+      "colors": [
+        "#FFFFFF",
+        "#D4D4D4",
+        "#B3B3B3",
+        "#2B2B2B"
+      ],
+      "tokens": [
+        "#2b2b2b",
+        "#ffffff",
+        "#d4d4d4",
+        "#2b2b2b",
+        "#555555",
+        "#888888",
+        "#ffffff",
+        "#e5e5e5"
+      ],
+      "roles": {
+        "primary": "#2b2b2b",
+        "secondary": "#FFFFFF",
+        "tertiary": "#D4D4D4",
+        "fourth": "#B3B3B3"
+      }
+    },
+    {
+      "id": "old-photograph",
+      "name": "Old Photograph",
+      "colors": [
+        "#FDFBD4",
+        "#D9D7B6",
+        "#878672",
+        "#545333"
+      ],
+      "tokens": [
+        "#545333",
+        "#fdfbd4",
+        "#d9d7b6",
+        "#383721",
+        "#5b5a43",
+        "#878672",
+        "#ffffff",
+        "#e7e5c6"
+      ],
+      "roles": {
+        "primary": "#545333",
+        "secondary": "#FDFBD4",
+        "tertiary": "#D9D7B6",
+        "fourth": "#878672"
+      }
+    },
+    {
+      "id": "cappuccino",
+      "name": "Cappuccino",
+      "colors": [
+        "#D6B588",
+        "#C6C0B9",
+        "#705E46",
+        "#422701"
+      ],
+      "tokens": [
+        "#422701",
+        "#fffaf2",
+        "#d6b588",
+        "#422701",
+        "#705e46",
+        "#8c7962",
+        "#ffffff",
+        "#c6c0b9"
+      ],
+      "roles": {
+        "primary": "#422701",
+        "secondary": "#D6B588",
+        "tertiary": "#C6C0B9",
+        "fourth": "#705E46"
+      }
+    },
+    {
+      "id": "mountain-mist",
+      "name": "Mountain Mist",
+      "colors": [
+        "#6D8196",
+        "#B0C4DE",
+        "#01796F",
+        "#5A5A5A"
+      ],
+      "tokens": [
+        "#01796f",
+        "#f8fbfe",
+        "#b0c4de",
+        "#303a42",
+        "#4c5c68",
+        "#6d8196",
+        "#ffffff",
+        "#d7e7eb"
+      ],
+      "roles": {
+        "primary": "#01796f",
+        "secondary": "#6D8196",
+        "tertiary": "#B0C4DE",
+        "fourth": "#5A5A5A"
+      }
+    }
+  ]
+}
