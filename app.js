@@ -232,7 +232,7 @@
       segment.dataset.signal=Math.random()<0.5?"blue":"red";
     });
   }
-  setInterval(animateLcars,1400);
+  setInterval(animateLcars,600);
   document.addEventListener("visibilitychange",()=>{document.body.classList.toggle("paused",document.hidden);if(!document.hidden)animateLcars()});
   setInterval(()=>{if(!document.hidden){updateClocks();updateCountdowns()}},1000);
   document.querySelectorAll('[data-page="dashboard"]').forEach(b=>b.setAttribute("aria-current","page"));
