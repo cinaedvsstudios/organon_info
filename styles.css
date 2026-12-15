@@ -158,3 +158,14 @@
 @media(max-width:850px){[data-theme=lcars] .masthead{--crown-rail:85px;--crown-turn:19px}[data-theme=lcars] .rail{--rail-inset:95px}}
 @media(max-width:600px){[data-theme=lcars] .masthead{--crown-rail:0px;--crown-turn:0px;background:var(--primary);padding-left:14px;border-radius:24px 24px 0 0}[data-theme=lcars] .lcars-crown{display:none}[data-theme=lcars] .brand{padding:5px 8px}[data-theme=lcars] .rail{--rail-inset:0px}}
 @media(prefers-reduced-motion:reduce){[data-theme=lcars] .lcars-meter i,[data-theme=lcars] .lcars-meter i:nth-child(n){transition:none!important}}
+
+/* 0.1.4 — black title cutout, preserve the SVG elbow; quicker LCARS motion. */
+[data-theme=lcars] .masthead .brand{background:var(--bg);padding:0 12px 0 5px}
+[data-theme=lcars] .lcars-meter i,[data-theme=lcars] .lcars-meter i:nth-child(n){transition:transform .19s ease-in-out}
+[data-theme=lcars] .rail b{animation-duration:1.55s, .75s}
+[data-theme=lcars] .rail i:nth-child(2){animation-duration:.8s}
+[data-theme=lcars] .card-track i{animation-duration:1.65s,.85s}
+[data-theme=lcars] .lcars-sequence i:nth-child(4n),[data-theme=lcars] .lcars-sequence i:nth-child(9n){animation-duration:.85s}
+[data-theme=lcars] .rail i:nth-child(2),[data-theme=lcars] .rail b,[data-theme=lcars] .card-track i,[data-theme=lcars] .lcars-sequence i{transition:background-color .1s ease}
+@media(max-width:600px){[data-theme=lcars] .masthead .brand{padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){[data-theme=lcars] .lcars-meter i,[data-theme=lcars] .lcars-meter i:nth-child(n){transition:none!important}}
