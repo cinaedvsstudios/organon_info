@@ -4,12 +4,12 @@
   const el = (tag, text, cls) => {const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
   const STORE="organon-info-settings-v1";
   const themes={
-    organon:{name:"Organon Default",colors:{bg:"#181919",card:"#292A24",primary:"#E0A360",secondary:"#896B49",accent:"#75B2DE",text:"#F0EBCB",muted:"#C0BBA6",border:"#896B49"}},
-    lcars:{name:"LCARS (Modern Picard)",colors:{bg:"#000000",card:"#000000",primary:"#313748",secondary:"#53596C",accent:"#80C8EC",text:"#9FA5B8",muted:"#9FA5B8",border:"#53596C"}},
-    pixel:{name:"8-bit",colors:{bg:"#012318",card:"#195532",primary:"#6DBA68",secondary:"#195532",accent:"#D6F7B0",text:"#D6F7B0",muted:"#A6D99A",border:"#6DBA68"}},
-    neon:{name:"Modern Neon",colors:{bg:"#121A26",card:"#251E49",primary:"#4376E9",secondary:"#7341CD",accent:"#FCB25C",text:"#F5F5FA",muted:"#C8C5E0",border:"#D649A1"}}
+    organon:{name:"Organon Default",colors:{bg:"#181919",card:"#292A24",primary:"#E0A360",secondary:"#896B49",accent:"#75B2DE",text:"#F0EBCB",muted:"#C0BBA6",border:"#896B49",signal:"#75B2DE"}},
+    lcars:{name:"LCARS (Modern Picard)",colors:{bg:"#000000",card:"#000000",primary:"#313748",secondary:"#53596C",accent:"#80C8EC",text:"#9FA5B8",muted:"#9FA5B8",border:"#53596C",signal:"#D55138"}},
+    pixel:{name:"8-bit",colors:{bg:"#012318",card:"#195532",primary:"#6DBA68",secondary:"#195532",accent:"#D6F7B0",text:"#D6F7B0",muted:"#A6D99A",border:"#6DBA68",signal:"#D6F7B0"}},
+    neon:{name:"Modern Neon",colors:{bg:"#121A26",card:"#251E49",primary:"#4376E9",secondary:"#7341CD",accent:"#FCB25C",text:"#F5F5FA",muted:"#C8C5E0",border:"#D649A1",signal:"#FCB25C"}}
   };
-  const labels={bg:"Background",card:"Cards",primary:"Primary",secondary:"Secondary",accent:"Accent",text:"Text",muted:"Secondary text",border:"Border"};
+  const labels={bg:"Background",card:"Cards",primary:"Primary",secondary:"Secondary",accent:"Accent",text:"Text",muted:"Secondary text",border:"Border",signal:"Signal / warm accent"};
   const palettes=Array.isArray(window.ORGANON_PALETTES)?window.ORGANON_PALETTES:[];
   const modules={
     clock:{name:"Clock",icon:"🕒",pixel:"◷",description:"Time and date in a selected time zone."},
@@ -54,14 +54,14 @@
   function activeAppearance(){return state.appearances[state.theme]||{palette:"default",colors:{}}}
   function resolvedColors(){
     const a=activeAppearance(),colors={...themes[state.theme].colors},p=palettes.find(p=>p.id===a.palette);
-    if(p){const t=p.tokens;Object.assign(colors,{primary:t[0],bg:t[1],card:t[2],text:t[3],muted:t[4],border:t[5],secondary:t[7],accent:p.roles?.secondary||t[0]})}
+    if(p){const t=p.tokens;Object.assign(colors,{primary:t[0],bg:t[1],card:t[2],text:t[3],muted:t[4],border:t[5],secondary:t[7],accent:p.roles?.secondary||t[0],signal:p.roles?.fourth||t[0]})}
     return {...colors,...a.colors};
   }
   function applyAppearance(){
     document.documentElement.dataset.theme=state.theme;
-    const c=resolvedColors();for(const [k,v] of Object.entries(c))document.documentElement.style.setProperty("--"+k,v);document.documentElement.style.setProperty("--signal",state.theme==="lcars"&&activeAppearance().palette==="default"&&!activeAppearance().colors.accent?"#D55138":c.accent);
+    const c=resolvedColors();for(const [k,v] of Object.entries(c))document.documentElement.style.setProperty("--"+k,v);
     // Keep theme identity and only change icon representation.
-    document.querySelectorAll(".card[data-type]").forEach(card=>{const m=modules[card.dataset.type];card.querySelector(".card-icon").textContent=state.theme==="pixel"?m.pixel:m.icon});
+    document.querySelectorAll(".card[data-type]").forEach(card=>{const m=modules[card.dataset.type];card.querySelector(".card-icon").textContent=state.theme==="pixel"?m.pixel:m.icon;card.querySelectorAll("[data-weather-code]").forEach(icon=>drawWeatherIcon(icon,Number(icon.dataset.weatherCode)))});
     $("theme").value=state.theme;$("palette").value=activeAppearance().palette;
     $("colour-controls").querySelectorAll("input").forEach(i=>i.value=c[i.dataset.role]);
     $("swatches").replaceChildren(...Object.entries(c).map(([k,v])=>{const s=el("span");s.style.backgroundColor=v;s.title=labels[k]+": "+v;return s}));
@@ -96,11 +96,20 @@
     pendingWeather.set(key,p);return p;
   }
   function weatherLabel(code){if(code===0)return ["☀️","Clear"];if(code<=3)return ["🌤️","Cloudy / partly cloudy"];if(code<=48)return ["🌫️","Fog"];if(code<=67)return ["🌧️","Rain or drizzle"];if(code<=77)return ["❄️","Snow"];if(code<=82)return ["🌦️","Showers"];if(code<=86)return ["🌨️","Snow showers"];return ["⛈️","Thunderstorm"]}
+  function drawWeatherIcon(icon,code){
+    const [symbol]=weatherLabel(code);icon.replaceChildren();icon.dataset.weatherCode=String(code);
+    if(state.theme!=="lcars"){icon.textContent=state.theme==="pixel"?({0:"☀",1:"☀",2:"☁",3:"☁"}[code]||(code<=48?"≋":code>=71&&code<=77?"❄":"☂")):symbol;return}
+    const NS="http://www.w3.org/2000/svg",svg=document.createElementNS(NS,"svg");svg.setAttribute("viewBox","0 0 82 70");svg.setAttribute("aria-hidden","true");svg.setAttribute("fill","none");svg.setAttribute("stroke","currentColor");svg.setAttribute("stroke-width","2.4");svg.setAttribute("stroke-linecap","round");svg.setAttribute("stroke-linejoin","round");
+    const path=d=>{const p=document.createElementNS(NS,"path");p.setAttribute("d",d);svg.append(p)};const circle=(x,y,r)=>{const p=document.createElementNS(NS,"circle");p.setAttribute("cx",x);p.setAttribute("cy",y);p.setAttribute("r",r);svg.append(p)};
+    if(code===0){circle(41,35,17);path("M41 6v8M41 56v8M12 35h8M62 35h8M20 14l6 6M56 50l6 6M20 56l6-6M56 20l6-6")}
+    else{if(code<=2){circle(54,21,13);path("M54 2v5M74 21h5M69 7l4-4M70 35l5 4M36 5l4 4")}path("M16 53a14 14 0 0 1-3-28 19 19 0 0 1 36 6 11 11 0 1 1 11 22Z");if(code>=45&&code<=48)path("M12 60h54M20 66h42");else if(code>=71&&code<=77||code>=85&&code<=86)path("M24 59v9M20 64h8M46 59v9M42 64h8");else if(code>=95)path("M42 54l-9 10h10l-6 6");else if(code>=51)path("M24 59l-4 8M42 59l-4 8M60 59l-4 8")}
+    icon.append(svg);
+  }
   function renderWeather(body,c,onChange){
     const form=el("form",undefined,"weather-form"),input=el("input",undefined,"weather-input");input.type="search";input.placeholder="Search city";input.required=true;input.setAttribute("aria-label","Search city");
     const search=el("button","Find city");search.type="submit";const options=el("div"),status=el("p","Loading weather…","muted"),output=el("div");status.setAttribute("role","status");
-    form.append(input,search,options);body.append(form,el("p",c.name,"muted"),output,status);
-    const update=async(force=false)=>{status.textContent="Loading weather…";try{const {data,at}=await getWeather(c,force);if(!output.isConnected)return;const w=data.current,[symbol,description]=weatherLabel(w.weather_code);output.replaceChildren();const row=el("div",undefined,"row");row.append(el("span",state.theme==="pixel"?({0:"☀",1:"☀",2:"☁",3:"☁"}[w.weather_code]|| (w.weather_code<=48?"≋":w.weather_code>=71&&w.weather_code<=77?"❄":"☂")):state.theme==="lcars"?"◇":symbol,"weather-icon"),el("span",Math.round(w.temperature_2m)+"°C","metric"));output.append(row,el("p",description),el("p","Feels like "+Math.round(w.apparent_temperature)+"° · Wind "+Math.round(w.wind_speed_10m)+" km/h","muted"));
+    form.classList.add("card-config");form.append(input,search,options);body.append(form,el("p",c.name,"card-location muted"),output,status);
+    const update=async(force=false)=>{status.textContent="Loading weather…";try{const {data,at}=await getWeather(c,force);if(!output.isConnected)return;const w=data.current,[symbol,description]=weatherLabel(w.weather_code);output.replaceChildren();const row=el("div",undefined,"row weather-summary"),icon=el("span",undefined,"weather-icon"),reading=el("div");drawWeatherIcon(icon,w.weather_code);reading.append(el("span",Math.round(w.temperature_2m)+"°C","metric"),el("p",description,"weather-description"));row.append(icon,reading);output.append(row,el("p","Feels like "+Math.round(w.apparent_temperature)+"° · Wind "+Math.round(w.wind_speed_10m)+" km/h","muted"));
       if(data.daily?.time)for(let i=0;i<data.daily.time.length;i++){const day=el("p",data.daily.time[i]+"   "+Math.round(data.daily.temperature_2m_min[i])+"° / "+Math.round(data.daily.temperature_2m_max[i])+"°","muted");output.append(day)}
       status.textContent="Updated "+new Date(at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+" · Open-Meteo";
     }catch(err){status.textContent="Weather unavailable. "+err.message+"; retry below."}};
@@ -108,12 +117,12 @@
       try{const q=new URLSearchParams({name:input.value.trim(),count:"5",language:"en",format:"json"}),r=await fetch("https://geocoding-api.open-meteo.com/v1/search?"+q,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error("City search unavailable");const d=await r.json();options.replaceChildren();
         for(const loc of d.results||[]){const name=[loc.name,loc.admin1,loc.country].filter(Boolean).join(", "),b=el("button",name);b.type="button";b.addEventListener("click",()=>onChange({name,lat:loc.latitude,lon:loc.longitude}));options.append(b)}if(!options.children.length)options.append(el("p","No locations found.","muted"));
       }catch(err){options.replaceChildren(el("p",err.message,"muted"))}finally{search.disabled=false}});
-    const refresh=el("button","Refresh");refresh.type="button";refresh.addEventListener("click",()=>update(true));body.append(refresh);const source=el("a","Weather data: Open-Meteo");source.href="https://open-meteo.com/";source.target="_blank";source.rel="noopener noreferrer";const attribution=el("p");attribution.append(source);body.append(attribution);update();
+    const refresh=el("button","Refresh");refresh.classList.add("card-config");refresh.type="button";refresh.addEventListener("click",()=>update(true));body.append(refresh);const source=el("a","Weather data: Open-Meteo");source.href="https://open-meteo.com/";source.target="_blank";source.rel="noopener noreferrer";const attribution=el("p");attribution.append(source);body.append(attribution);update();
   }
-  function updateClocks(){document.querySelectorAll("[data-clock-zone]").forEach(t=>{const z=t.dataset.clockZone,now=new Date();t.querySelector(".metric").textContent=new Intl.DateTimeFormat("en-GB",{timeZone:z,hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(now);t.querySelector(".clock-date").textContent=new Intl.DateTimeFormat("en-GB",{timeZone:z,dateStyle:"full"}).format(now)})}
+  function updateClocks(){const now=new Date(),zone=Intl.DateTimeFormat().resolvedOptions().timeZone||"Local";$("lcars-time").textContent=new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit",hour12:false}).format(now);$("lcars-date").textContent=new Intl.DateTimeFormat("en-GB",{dateStyle:"full"}).format(now);$("lcars-zone").textContent=zone.split("/").pop().replaceAll("_"," ");$("lcars-timezone").textContent=zone.replaceAll("_"," ");document.querySelectorAll("[data-clock-zone]").forEach(t=>{const z=t.dataset.clockZone,now=new Date();t.querySelector(".metric").textContent=new Intl.DateTimeFormat("en-GB",{timeZone:z,hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(now);t.querySelector(".clock-date").textContent=new Intl.DateTimeFormat("en-GB",{timeZone:z,dateStyle:"full"}).format(now)})}
   function renderClock(body,c,onChange){
     const t=el("div");t.dataset.clockZone=c.zone;t.append(el("div","--:--:--","metric"),el("div","","clock-date"),el("p",c.zone,"muted"));body.append(t);
-    const l=el("label","Time zone (IANA)"),i=el("input",undefined,"weather-input");i.value=c.zone;i.required=true;const f=el("form");l.append(i);const b=el("button","Set time zone");b.type="submit";const s=el("p","","muted");f.append(l,b,s);body.append(f);
+    const l=el("label","Time zone (IANA)"),i=el("input",undefined,"weather-input");i.value=c.zone;i.required=true;const f=el("form",undefined,"card-config");l.append(i);const b=el("button","Set time zone");b.type="submit";const s=el("p","","muted");f.append(l,b,s);body.append(f);
     f.addEventListener("submit",e=>{e.preventDefault();if(!validZone(i.value.trim())){s.textContent="Enter a valid IANA zone, e.g. Europe/Berlin.";return}onChange({zone:i.value.trim()})});updateClocks();
   }
   // Reuse the established Organon Transit request/validation contract.
@@ -152,7 +161,7 @@
   function renderTransport(body,c,onChange){
     const f=el("form",undefined,"weather-form"),input=el("input",undefined,"weather-input");input.type="search";input.required=true;input.placeholder="Search Berlin / Brandenburg stop";input.setAttribute("aria-label","Search transport stop");
     const search=el("button","Find stop");search.type="submit";const options=el("div"),status=el("p",c.id?"Loading departures…":"Choose a stop to see departures.","muted"),output=el("div");status.setAttribute("role","status");
-    f.append(input,search,options);body.append(f,el("p",c.name||"No stop selected","muted"),output,status);
+    f.classList.add("card-config");if(!c.id)body.closest(".card").classList.add("needs-config");else body.closest(".card").classList.remove("needs-config");f.append(input,search,options);body.append(f,el("p",c.name||"No stop selected","card-location muted"),output,status);
     const refresh=async(force=false)=>{if(!c.id)return;status.textContent="Loading departures…";
       try{const {rows,base,at}=await getDepartures(c,force);if(!output.isConnected)return;output.replaceChildren();
         const active=rows.filter(d=>!d.cancelled&&Number.isFinite(Date.parse(d.when||d.plannedWhen))&&Date.parse(d.when||d.plannedWhen)>=Date.now()-60000).sort((a,b)=>Date.parse(a.when||a.plannedWhen)-Date.parse(b.when||b.plannedWhen)).slice(0,8);
@@ -166,13 +175,14 @@
         options.replaceChildren();for(const s of data.filter(s=>s.id&&s.name&&["stop","station"].includes(s.type))){const b=el("button",s.name);b.type="button";b.addEventListener("click",()=>onChange({id:String(s.id),name:s.name}));options.append(b)}if(!options.children.length)options.append(el("p","No stops found.","muted"));
       }catch(err){options.replaceChildren(el("p","Search failed: "+err.message,"muted"))}finally{search.disabled=false}
     });
-    if(c.id){const b=el("button","Refresh departures");b.type="button";b.addEventListener("click",()=>refresh(true));body.append(b);refresh()}
+    if(c.id){const b=el("button","Refresh departures", "card-config");b.type="button";b.addEventListener("click",()=>refresh(true));body.append(b);refresh()}
     const a=el("a","Open full Organon Transit tool ↗");a.href="https://cinaedvsstudios.github.io/Organon/tools/transit/";a.target="_blank";a.rel="noopener noreferrer";const p=el("p");p.append(a);body.append(p);
   }
   function content(card,c,onChange){const body=card.querySelector(".card-body");body.replaceChildren();if(c.type==="clock")renderClock(body,c.config,onChange);else if(c.type==="weather")renderWeather(body,c.config,onChange);else renderTransport(body,c.config,onChange)}
   function makeCard(c,service=false){
     const card=$("card-template").content.firstElementChild.cloneNode(true),m=modules[c.type];card.dataset.type=c.type;card.querySelector("h3").textContent=m.name;card.querySelector(".card-icon").textContent=state.theme==="pixel"?m.pixel:m.icon;
     const onChange=cfg=>{c.config=cleanConfig(c.type,cfg);if(service)serviceConfigs[c.type]=c.config;else save();content(card,c,onChange)};
+    const configure=card.querySelector(".card-config-toggle");configure.addEventListener("click",()=>{const open=card.classList.toggle("config-open");configure.setAttribute("aria-expanded",String(open));configure.textContent=open?"Done":"Configure"});
     card.querySelector(".remove").addEventListener("click",()=>{captureLayout();state.cards=state.cards.filter(x=>x.id!==c.id);renderDashboard();save()});
     const move=delta=>{captureLayout();const i=state.cards.findIndex(x=>x.id===c.id),j=i+delta;if(j<0||j>=state.cards.length)return;[state.cards[i],state.cards[j]]=[state.cards[j],state.cards[i]];repack();renderDashboard();save()};
     card.querySelector(".move-up").addEventListener("click",()=>move(-1));card.querySelector(".move-down").addEventListener("click",()=>move(1));
@@ -204,15 +214,27 @@
   }
   function renderService(){const area=$("service-page");area.replaceChildren();const c={id:"service-"+page,type:page,config:serviceConfigs[page]};const {card,mount}=makeCard(c,true);card.classList.add("service-card");area.append(card);mount();updateClocks()}
   function navigate(next){
-    if(next===page)return;captureLayout();save();page=next;document.querySelectorAll("[data-page]").forEach(b=>b.setAttribute("aria-current",b.dataset.page===page?"page":"false"));$("page-title").textContent=page==="dashboard"?"Dashboard":modules[page].name;$("page-subtitle").textContent=page==="dashboard"?"Your information, at a glance.":modules[page].description;
+    if(next===page)return;captureLayout();save();page=next;$("lcars-side-page").textContent="01 / "+(page==="dashboard"?"Dashboard":modules[page].name);document.querySelectorAll("[data-page]").forEach(b=>b.setAttribute("aria-current",b.dataset.page===page?"page":"false"));$("page-title").textContent=page==="dashboard"?"Dashboard":modules[page].name;$("page-subtitle").textContent=page==="dashboard"?"Your information, at a glance.":modules[page].description;
     dashboard.hidden=page!=="dashboard";$("dashboard-actions").hidden=page!=="dashboard";$("service-page").hidden=page==="dashboard";if(page==="dashboard"){$("service-page").replaceChildren();renderDashboard()}else renderService();
   }
   document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));
   $("edit-layout").addEventListener("click",()=>{editing=!editing;$("edit-layout").setAttribute("aria-pressed",String(editing));$("edit-layout").textContent=editing?"Done editing":"Edit layout";dashboard.classList.toggle("editing",editing);if(grid){grid.enableMove(editing);grid.enableResize(editing)}captureLayout();save()});
   $("add-card").addEventListener("click",()=>$("card-dialog").showModal());
   for(const [type,m] of Object.entries(modules)){const b=el("button",m.icon+" "+m.name+" — "+m.description);b.type="button";b.addEventListener("click",()=>{captureLayout();const y=state.cards.reduce((v,c)=>Math.max(v,c.y+c.h),0);state.cards.push(freshCard(type,0,y));renderDashboard();save();$("card-dialog").close()});$("card-library").append(b)}
-  document.addEventListener("visibilitychange",()=>document.body.classList.toggle("paused",document.hidden));
+  // Decorative movement, not measured activity.
+  const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
+  function animateLcars(){
+    if(state.theme!=="lcars"||document.hidden||reducedMotion.matches)return;
+    document.querySelectorAll(".lcars-meter i").forEach(bar=>{
+      bar.style.setProperty("--meter-level",(0.18+Math.random()*0.82).toFixed(3));
+    });
+    document.querySelectorAll(".rail i:nth-child(2), .rail b, .lcars-sequence i:nth-child(4n), .lcars-sequence i:nth-child(9n), .card-track i").forEach(segment=>{
+      segment.dataset.signal=Math.random()<0.5?"blue":"red";
+    });
+  }
+  setInterval(animateLcars,600);
+  document.addEventListener("visibilitychange",()=>{document.body.classList.toggle("paused",document.hidden);if(!document.hidden)animateLcars()});
   setInterval(()=>{if(!document.hidden){updateClocks();updateCountdowns()}},1000);
-  document.querySelector('[data-page="dashboard"]').setAttribute("aria-current","page");
-  applyAppearance();renderDashboard();save();
+  document.querySelectorAll('[data-page="dashboard"]').forEach(b=>b.setAttribute("aria-current","page"));
+  applyAppearance();renderDashboard();save();animateLcars();
 })();

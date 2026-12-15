@@ -23,7 +23,7 @@ class IndexParser(HTMLParser):
             self.ids.add(attrs["id"])
         value = attrs.get("src") if tag == "script" else attrs.get("href") if tag == "link" else None
         if value and not value.startswith("https://"):
-            self.references.append(value)
+            self.references.append(value.split("?", 1)[0].split("#", 1)[0])
 
 parser = IndexParser()
 parser.feed(read("index.html"))
@@ -67,6 +67,11 @@ try:
             page.locator("#theme").select_option(theme)
             assert page.locator("html").get_attribute("data-theme")==theme
         page.locator("#theme").select_option("lcars")
+        page.locator("#reset-colours").click()
+        assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--signal').strip()".replace(".strip()", ".trim()")) == "#D55138"
+        assert page.locator(".lcars-sidebar").is_visible()
+        assert page.locator(".lcars-readout").is_visible()
+        assert page.locator("#dashboard .card-body").first.evaluate("(el) => getComputedStyle(el).scrollbarColor") == "rgb(213, 81, 56) rgb(0, 0, 0)"
         page.locator("#palette").select_option("cherry")
         page.locator("#settings-dialog form button").click()
         page.reload(wait_until="domcontentloaded")

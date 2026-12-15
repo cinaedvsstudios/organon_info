@@ -35,3 +35,6 @@ Owner said "make it so, change the repo to public." Supersedes the previous not-
 
 ## Repository visibility — 16 December 2026, 00:23 Berlin
 Owner changed visibility in GitHub. Authenticated repository metadata independently confirms cinaedvsstudios/organon_info (ID 1498403874), default branch main, visibility PUBLIC, admin access. Visibility blocker resolved. Local source commit/push and hosting/deployment remain unverified; browser and live API acceptance still outstanding.
+
+## 16 December 2026 — 00:34 Berlin
+Owner rejected v0.1.0 LCARS layout. v0.1.1 restores approved geometry, red scrollbars, red/orange signals independent of cyan, line-art weather icons, compact card controls and segmented animations. Runtime files and smoke test committed to main at 45474ee877aa870c44abce894f4bc250466143bb. Static syntax and smoke checks passed. Browser acceptance skipped (Playwright absent in isolated interpreter); Pages rendering not yet visually verified. Other theme frames and saved layout retained. Local Git checkout may require reconciliation with remote commit before another push.

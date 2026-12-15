@@ -91,3 +91,6 @@ The shared source register is maintained in the local OrganonGallery repository 
 - Proposed shared implementation: CSS keyframes and lightweight SVG where suitable, use theme colour variables, keep motion independent from data polling, avoid rapid flashing and distracting movement, support reduced-motion preferences and pause unnecessary animation in hidden tabs. Test performance on Chromebook/mobile and maintain legibility. An optional motion setting is a proposal, not yet locked.
 - Separate decorative movement from real connection/data status; do not imply live activity that is not actually occurring.
 - Candidate for reusable Organon Gallery module: Animated Indicators & Effects, with standalone previews for each motion pattern and theme/palette compatibility. Inspect existing Gallery elements before adding duplicates.
+
+### 16 December 2026 — LCARS correction
+Owner requires red scrollbar thumbs and red/orange highlights. Restore the approved dark Picard frame: curved segmented left rail, local clock header, dark grey panels and cyan readings, with separate warm signal default #D55138. v0.1.1 implements these corrections and compact configurable cards; no palette reset required unless a custom signal is selected.
