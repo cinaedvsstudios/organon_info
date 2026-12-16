@@ -169,3 +169,35 @@
 [data-theme=lcars] .rail i:nth-child(2),[data-theme=lcars] .rail b,[data-theme=lcars] .card-track i,[data-theme=lcars] .lcars-sequence i{transition:background-color .1s ease}
 @media(max-width:600px){[data-theme=lcars] .masthead .brand{padding:5px 8px}}
 @media(prefers-reduced-motion:reduce){[data-theme=lcars] .lcars-meter i,[data-theme=lcars] .lcars-meter i:nth-child(n){transition:none!important}}
+
+/* 0.1.5 — independent CSS equalizer, no JavaScript timer dependency. */
+[data-theme=lcars] .lcars-meter i:nth-child(n){
+  height:100%;transform-origin:bottom;transition:none;
+  animation:lcars-equalizer .63s ease-in-out infinite alternate;
+  transform:scaleY(.5);
+}
+[data-theme=lcars] .lcars-meter i:nth-child(1){animation-duration:.46s;animation-delay:-.13s}
+[data-theme=lcars] .lcars-meter i:nth-child(2){animation-duration:.71s;animation-delay:-.49s}
+[data-theme=lcars] .lcars-meter i:nth-child(3){animation-duration:.53s;animation-delay:-.31s}
+[data-theme=lcars] .lcars-meter i:nth-child(4){animation-duration:.82s;animation-delay:-.63s}
+[data-theme=lcars] .lcars-meter i:nth-child(5){animation-duration:.59s;animation-delay:-.07s}
+[data-theme=lcars] .lcars-meter i:nth-child(6){animation-duration:.47s;animation-delay:-.22s}
+[data-theme=lcars] .lcars-meter i:nth-child(7){animation-duration:.74s;animation-delay:-.58s}
+[data-theme=lcars] .lcars-meter i:nth-child(8){animation-duration:.56s;animation-delay:-.39s}
+@keyframes lcars-equalizer{0%{transform:scaleY(.15)}35%{transform:scaleY(.87)}65%{transform:scaleY(.32)}100%{transform:scaleY(1)}}
+@media(prefers-reduced-motion:reduce){[data-theme=lcars] .lcars-meter i:nth-child(n){animation:none!important;transform:scaleY(var(--meter-level,.45))}}
+
+/* 0.1.6 — all sixteen footer segments pulse independently; align upper rail to title. */
+[data-theme=lcars] .rail{--rail-inset:168px}
+[data-theme=lcars] [data-signal=idle]{--pulse-color:var(--primary)}
+[data-theme=lcars] .lcars-sequence i:nth-child(n){
+  background:var(--pulse-color,var(--primary));animation:none;
+  opacity:1;transition:background-color .19s ease-in-out;
+}
+[data-theme=lcars] .rail i:nth-child(2){
+  background:var(--pulse-color,var(--accent));animation:none;
+  opacity:1;transition:background-color .19s ease-in-out;
+}
+@media(max-width:850px){[data-theme=lcars] .rail{--rail-inset:119px}}
+@media(max-width:600px){[data-theme=lcars] .rail{--rail-inset:22px}}
+@media(prefers-reduced-motion:reduce){[data-theme=lcars] .lcars-sequence i:nth-child(n),[data-theme=lcars] .rail i:nth-child(2){transition:none!important}}
