@@ -140,5 +140,67 @@ queryModule("countries","Country statistics","🌎","Country information and rec
 define("internet","Internet status","📶","Browser connectivity and manual HTTPS endpoint check.",()=>({url:"https://api.open-meteo.com/"}),c=>({url:url(c?.url)}),(b,c,change)=>{
  const m=metric(b,navigator.onLine?"ONLINE":"OFFLINE","Browser network status"),s=status(b),i=field(b,"Endpoint",c.url,"url");b.append(button("Save endpoint",()=>change({url:i.value})),button("Check connection",async()=>{if(!url(i.value)){s.textContent="Enter a valid URL.";return}try{const start=performance.now(),r=await fetch(i.value,{signal:AbortSignal.timeout(10000),credentials:"omit"});s.textContent="HTTP "+r.status+" · "+Math.round(performance.now()-start)+" ms"}catch(e){s.textContent="Unable to verify (network or cross-origin restriction)."}}));liveNode(m,()=>m.textContent=navigator.onLine?"ONLINE":"OFFLINE");
 });
+
+queryModule("iss","ISS tracker","🛰️","International Space Station position, altitude and speed.",()=>({}),[],()=>({}),async(c,b,force,age)=>{
+ const d=await request("https://api.wheretheiss.at/v1/satellites/25544",age,"json",force);
+ if(!Number.isFinite(d.latitude)||!Number.isFinite(d.longitude))throw Error("Position not returned");
+ metric(b,fmt(d.altitude)+" km","Altitude");row(b,"Speed",fmt(d.velocity)+" km/h");row(b,"Latitude",fmt(d.latitude));row(b,"Longitude",fmt(d.longitude));row(b,"Visibility",d.visibility);
+ link(b,"Position on map ↗","https://www.openstreetmap.org/?mlat="+d.latitude+"&mlon="+d.longitude+"#map=4/"+d.latitude+"/"+d.longitude);
+},"Where the ISS at?","https://wheretheiss.at/",60000);
+queryModule("apod","Astronomy picture","🌌","NASA Astronomy Picture of the Day (demo access).",()=>({}),[],()=>({}),async(c,b,force,age)=>{
+ const d=await request("https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY&thumbs=true",age,"json",force);if(!d.title)throw Error("No picture returned");
+ b.append(E("h3",d.title),E("small",d.date||""));
+ const src=d.media_type==="image"?d.url:d.thumbnail_url;if(url(src)){const img=E("img");img.src=src;img.alt=d.title;img.className="slideshow-image";b.append(img)}
+ b.append(E("p",d.explanation||""));if(d.copyright)b.append(E("small","Copyright: "+d.copyright));link(b,"NASA APOD ↗","https://apod.nasa.gov/");
+},"NASA · demo quota","https://api.nasa.gov/",86400000);
+queryModule("research","Wikipedia search","📚","Search Wikipedia articles.",()=>({query:""}),[["query","Search term"]],c=>({query:str(c?.query,"",160)}),async(c,b,force,age)=>{
+ if(!c.query){b.append(E("p","Enter a search term."));return}
+ const d=await request("https://en.wikipedia.org/w/api.php?"+new URLSearchParams({action:"query",list:"search",srsearch:c.query,srlimit:"15",format:"json",origin:"*"}),age,"json",force);
+ if(!Array.isArray(d.query?.search))throw Error("No search results returned");
+ for(const r of d.query.search){const p=E("p");link(p,r.title,"https://en.wikipedia.org/?curid="+r.pageid);b.append(p)}
+},"Wikipedia / Wikimedia","https://en.wikipedia.org/",600000);
+const amenities=["restaurant","cafe","pharmacy","supermarket","cinema","bank","fuel","toilets"];
+queryModule("places","Nearby places","📍","Search OpenStreetMap amenities around selected coordinates.",()=>({...locationDefaults(),category:"restaurant",radius:1000}),[...locationFields,["category","Amenity (restaurant, cafe, pharmacy, cinema, bank, fuel, toilets)"],["radius","Radius in metres","number"]],c=>({...locationClean(c),category:amenities.includes(c?.category)?c.category:"restaurant",radius:Math.round(num(c?.radius,1000,100,5000))}),async(c,b,force,age)=>{
+ const selector=c.category==="supermarket"?'["shop"="supermarket"]':'["amenity"="'+c.category+'"]';
+ const q="[out:json][timeout:12];nwr"+selector+"(around:"+c.radius+","+c.lat+","+c.lon+");out center 30;";
+ const d=await request("https://overpass-api.de/api/interpreter?"+new URLSearchParams({data:q}),age,"json",force);if(!Array.isArray(d.elements))throw Error("Unexpected map response");
+ metric(b,String(d.elements.length),"Places returned (up to 30)");for(const v of d.elements){const t=v.tags||{},r=row(b,t.name||c.category,t.opening_hours||"Hours not recorded");link(r,"Map ↗","https://www.openstreetmap.org/"+v.type+"/"+v.id)}
+},"© OpenStreetMap contributors","https://www.openstreetmap.org/copyright",3600000);
+queryModule("prices","Open Prices","🏷️","Crowdsourced price observations for a product barcode.",()=>({barcode:""}),[["barcode","Product barcode"]],c=>({barcode:/^\d{8,14}$/.test(str(c?.barcode))?c.barcode:""}),async(c,b,force,age)=>{
+ if(!c.barcode){b.append(E("p","Enter a product barcode."));return}
+ const d=await request("https://prices.openfoodfacts.org/api/v1/prices?"+new URLSearchParams({product_code:c.barcode,size:"20",order_by:"-date"}),age,"json",force);const rows=Array.isArray(d.items)?d.items:Array.isArray(d.results)?d.results:null;if(!rows)throw Error("Unexpected price response");
+ metric(b,String(rows.length),"Reported observations, not guaranteed current prices");for(const p of rows)row(b,p.price+" "+(p.currency||""),(p.date||"")+" · "+(p.location?.osm_name||p.location?.osm_address_city||p.price_per||"Location not supplied"));
+ link(b,"Open Prices product ↗","https://prices.openfoodfacts.org/products/"+c.barcode);
+},"Open Prices","https://prices.openfoodfacts.org/",3600000);
+// Credentials are deliberately held in memory only, never included in card configuration or exports.
+const sessionKeys=new Map();
+function keyedModule(id,name,icon,description,defaults,clean,fields,keyLabel,load,provider,providerURL){
+ define(id,name,icon,description,defaults,clean,(b,c,change)=>{
+ const out=E("div",undefined,"extra-results");b.append(out);const s=status(b);
+ const f=E("form",undefined,"extra-form");b.append(f);const inputs=fields.map(([k,label])=>field(f,label,c[k]||""));
+ const key=field(f,keyLabel,sessionKeys.get(id)||"","password");key.autocomplete="off";key.required=true;
+ submit(f,"Connect / refresh");link(b,provider,providerURL);
+ b.append(E("p","Use your own authorised provider credential. It is held for this open page only and is not saved or exported. Provider browser access may be restricted.","muted"));
+ async function update(cfg,token){s.textContent="Loading…";try{const temp=E("div");await load(cfg,temp,token);if(!out.isConnected)return;out.replaceChildren(...temp.childNodes);s.textContent="Updated "+new Date().toLocaleTimeString("en-GB")}catch(e){if(out.isConnected)s.textContent="Unavailable: "+e.message}}
+ f.addEventListener("submit",e=>{e.preventDefault();const token=key.value.trim();if(!token)return;sessionKeys.set(id,token);const cfg=clean(Object.fromEntries(fields.map(([k],i)=>[k,inputs[i].value.trim()])));change(cfg,false);update(cfg,token)});
+ if(sessionKeys.has(id)&&(!fields.length||fields.every(([k])=>c[k])))update(c,sessionKeys.get(id));else s.textContent="Provider credential required.";
+ });
+}
+async function authJSON(href,headers={}){const r=await fetch(href,{headers,signal:AbortSignal.timeout(15000),credentials:"omit"});if(!r.ok)throw Error("HTTP "+r.status);return r.json()}
+keyedModule("cinema","Cinema","🎬","Upcoming films from TMDB.",()=>({region:"DE"}),c=>({region:/^[A-Z]{2}$/.test(str(c?.region).toUpperCase())?c.region.toUpperCase():"DE"}),[["region","Release region"]],"TMDB API read access token",async(c,b,k)=>{
+ const d=await authJSON("https://api.themoviedb.org/3/movie/upcoming?"+new URLSearchParams({region:c.region,language:"en-US"}),{Authorization:"Bearer "+k});if(!Array.isArray(d.results))throw Error("Unexpected film response");
+ for(const x of d.results){const r=row(b,x.release_date||"Date TBA",x.title);link(r,"↗","https://www.themoviedb.org/movie/"+x.id)}
+ b.append(E("small","This product uses the TMDB API but is not endorsed or certified by TMDB."));
+},"TMDB developer access","https://developer.themoviedb.org/docs/authentication-application");
+keyedModule("events","Events","🎟️","Ticketmaster event discovery by city.",()=>({city:"Berlin"}),c=>({city:str(c?.city,"Berlin",100)||"Berlin"}),[["city","City"]],"Ticketmaster Discovery API key",async(c,b,k)=>{
+ const d=await authJSON("https://app.ticketmaster.com/discovery/v2/events.json?"+new URLSearchParams({apikey:k,city:c.city,size:"20",sort:"date,asc"}));const rows=d._embedded?.events||[];metric(b,String(rows.length),"Upcoming events returned");
+ for(const x of rows){const r=row(b,x.dates?.start?.localDate||"Date TBA",x.name+" · "+(x._embedded?.venues?.[0]?.name||""));link(r,"↗",x.url)}
+},"Ticketmaster developer access","https://developer.ticketmaster.com/");
+keyedModule("parcels","Parcel tracking","📦","Track authorised DHL shipments.",()=>({tracking:""}),c=>({tracking:str(c?.tracking,"",100)}),[["tracking","Tracking number"]],"DHL Shipment Tracking API key",async(c,b,k)=>{
+ if(!c.tracking)throw Error("Enter a tracking number");
+ const d=await authJSON("https://api-eu.dhl.com/track/shipments?"+new URLSearchParams({trackingNumber:c.tracking}),{"DHL-API-Key":k});if(!Array.isArray(d.shipments))throw Error("Unexpected shipment response");
+ for(const s of d.shipments){metric(b,s.status?.status||s.status?.statusCode||"Shipment",s.id);for(const x of (s.events||[]).slice(0,20))row(b,dateTime(x.timestamp),x.description||x.statusCode||"Update")}
+},"DHL developer access","https://developer.dhl.com/api-reference/shipment-tracking");
+
 return {modules,tick};
 })();
