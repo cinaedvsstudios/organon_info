@@ -220,3 +220,11 @@
 [data-theme=lcars] .card-track i{animation-duration:4.5s,2.6s}
 [data-theme=lcars] .lcars-sequence i:nth-child(n),[data-theme=lcars] .rail i:nth-child(2){transition:background-color .55s ease-in-out}
 [data-theme=lcars] .rail b,[data-theme=lcars] .card-track i{transition:background-color .45s ease-in-out}
+
+/* 0.1.9 — LCARS page transition: bottom-up blackout, centered frame collapse. */
+[data-theme=lcars] .card{position:relative;transform-origin:center center}
+[data-theme=lcars] .lcars-transition-cover{
+  position:absolute;z-index:20;inset:0 0 auto;height:125%;pointer-events:none;
+  background:linear-gradient(to bottom,transparent 0%,var(--card) 20%,var(--card) 100%);
+  transform:translateY(100%);
+}
