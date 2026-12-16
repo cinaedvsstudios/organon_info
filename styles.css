@@ -264,3 +264,7 @@
 [data-theme=lcars] #dashboard .card-config-toggle:not(:disabled):focus-visible{
   background-color:var(--accent);color:var(--bg);border-color:var(--accent);
 }
+
+/* 0.1.12 — independent transition speed; preserve the approved .28s hover at 50%. */
+[data-theme=lcars]{--lcars-transition-duration:1}
+[data-theme=lcars] button{transition-duration:calc(.28s * var(--lcars-transition-duration))}
