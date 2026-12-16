@@ -20,6 +20,7 @@
   };
   const extras=window.OrganonExtras;
   Object.assign(modules,extras.modules);
+  for(const key of ["weather","transport","currency","holidays"])modules[key].refreshable=true;
   const cardDesigns={classic:"Classic",technical:"Technical",instrument:"Instrument",minimal:"Minimal"};
   const own=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
   const hex=v=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v);
@@ -27,10 +28,10 @@
   const uid=()=>globalThis.crypto?.randomUUID?.()||"card-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10);
   const validZone=z=>{try{new Intl.DateTimeFormat("en",{timeZone:z});return typeof z==="string"&&z.length<=100}catch{return false}};
   const defaultConfig=type=>own(extras.modules,type)?extras.modules[type].defaults():type==="currency"?{base:"EUR",quote:"USD",amount:1}:type==="holidays"?{country:"DE",region:"DE-BE"}:type==="clock"?{zone:"Europe/Berlin"}:type==="weather"?{name:"Berlin, Germany",lat:52.52,lon:13.405}:{id:"",name:""};
-  const freshCard=(type,x=0,y=0)=>({id:uid(),type,design:"classic",x,y,w:4,h:["weather","holidays"].includes(type)?4:3,config:defaultConfig(type)});
+  const freshCard=(type,x=0,y=0)=>({id:uid(),type,design:"classic",refreshInterval:0,notifyChanges:false,x,y,w:4,h:["weather","holidays"].includes(type)?4:3,config:defaultConfig(type)});
   const defaultNavigation=()=>({top:["clock","weather","transport","currency","holidays"].map(target=>({target,label:""})),left:[{target:"dashboard",label:"Overview"},...["clock","weather","transport","currency","holidays"].map(target=>({target,label:""}))]});
   function attachCards(s){Object.defineProperty(s,"cards",{configurable:true,enumerable:false,get(){return (s.overviews.find(o=>o.id===s.activeOverview)||s.overviews[0]).cards},set(cards){(s.overviews.find(o=>o.id===s.activeOverview)||s.overviews[0]).cards=cards}});return s}
-  const defaults=()=>attachCards({version:1,theme:"organon",lcarsMotion:true,lcarsSpeed:50,lcarsTransitionSpeed:50,appearances:{},activeOverview:"overview-1",navigation:defaultNavigation(),overviews:[{id:"overview-1",name:"Overview 1",cards:[freshCard("clock",0,0),freshCard("weather",4,0),freshCard("transport",8,0)]}]});
+  const defaults=()=>attachCards({version:1,theme:"organon",lcarsMotion:true,lcarsSpeed:50,lcarsTransitionSpeed:50,appearances:{},textSize:100,iconSize:100,cycleInterval:0,lcarsSound:false,activeOverview:"overview-1",navigation:defaultNavigation(),overviews:[{id:"overview-1",name:"Overview 1",cards:[freshCard("clock",0,0),freshCard("weather",4,0),freshCard("transport",8,0)]}]});
   const countryCode=v=>typeof v==="string"&&/^[A-Z]{2}$/.test(v);
   const currencyCode=v=>typeof v==="string"&&/^[A-Z]{3}$/.test(v);
   const regionCode=(v,country)=>typeof v==="string"&&(v===""||(/^[A-Z]{2}-[A-Z0-9]{1,3}$/.test(v)&&v.startsWith(country+"-")));
@@ -46,7 +47,7 @@
   }
   function validate(raw){
     if(!raw||raw.version!==1||(!Array.isArray(raw.cards)&&!Array.isArray(raw.overviews))||!own(themes,raw.theme))throw Error("Unsupported or invalid Organon Info settings file.");
-    const result={version:1,theme:raw.theme,lcarsMotion:raw.lcarsMotion!==false,lcarsSpeed:bounded(raw.lcarsSpeed,50,25,200),lcarsTransitionSpeed:bounded(raw.lcarsTransitionSpeed,bounded(raw.lcarsSpeed,50,25,200),25,200),appearances:{},overviews:[],navigation:defaultNavigation(),activeOverview:""}, ids=new Set();
+    const result={version:1,theme:raw.theme,lcarsMotion:raw.lcarsMotion!==false,lcarsSpeed:bounded(raw.lcarsSpeed,50,25,200),lcarsTransitionSpeed:bounded(raw.lcarsTransitionSpeed,bounded(raw.lcarsSpeed,50,25,200),25,200),appearances:{},textSize:bounded(raw.textSize,100,80,150),iconSize:bounded(raw.iconSize,100,75,175),cycleInterval:[0,15,30,60,120,300].includes(raw.cycleInterval)?raw.cycleInterval:0,lcarsSound:raw.lcarsSound===true,overviews:[],navigation:defaultNavigation(),activeOverview:""}, ids=new Set();
     for(const [key,a] of Object.entries(raw.appearances||{})){
       if(!own(themes,key)||!a||typeof a!=="object")continue;
       const colors={};for(const role of Object.keys(labels))if(hex(a.colors?.[role]))colors[role]=a.colors[role];
@@ -57,14 +58,14 @@
       if(!c||!own(modules,c.type))throw Error("Unknown card type.");
       let id=typeof c.id==="string"&&/^[a-zA-Z0-9_-]{1,80}$/.test(c.id)&&!ids.has(c.id)?c.id:uid();ids.add(id);
       const w=bounded(c.w,4,2,12),h=bounded(c.h,3,2,12);
-      clean.push({id,type:c.type,design:own(cardDesigns,c.design)?c.design:"classic",x:bounded(c.x,0,0,12-w),y:bounded(c.y,0,0,10000),w,h,config:cleanConfig(c.type,c.config)});
+      clean.push({id,type:c.type,design:own(cardDesigns,c.design)?c.design:"classic",refreshInterval:modules[c.type].refreshable&&[0,60,300,900,1800,3600].includes(c.refreshInterval)?c.refreshInterval:0,notifyChanges:modules[c.type].refreshable===true&&c.notifyChanges===true,x:bounded(c.x,0,0,12-w),y:bounded(c.y,0,0,10000),w,h,config:cleanConfig(c.type,c.config)});
     }
     return clean;}
     const overviews=Array.isArray(raw.overviews)&&raw.overviews.length?raw.overviews:[{id:"overview-1",name:"Overview 1",cards:raw.cards||[]}];
     const overviewIds=new Set();
     for(const o of overviews){if(!o||!Array.isArray(o.cards))throw Error("Invalid overview.");
       const id=typeof o.id==="string"&&/^[a-zA-Z0-9_-]{1,80}$/.test(o.id)&&!overviewIds.has(o.id)?o.id:uid();overviewIds.add(id);
-      result.overviews.push({id,name:typeof o.name==="string"&&o.name.trim()?o.name.trim().slice(0,60):"Overview "+(result.overviews.length+1),cards:readCards(o.cards)});
+      result.overviews.push({id,name:typeof o.name==="string"&&o.name.trim()?o.name.trim().slice(0,60):"Overview "+(result.overviews.length+1),cards:readCards(o.cards),featured:o.featured&&own(modules,o.featured.type)?readCards([o.featured])[0]:null});
     }
     result.activeOverview=overviewIds.has(raw.activeOverview)?raw.activeOverview:result.overviews[0].id;
     for(const key of ["top","left"]){if(Array.isArray(raw.navigation?.[key]))result.navigation[key]=raw.navigation[key].filter(n=>n&&typeof n.target==="string"&&(n.target==="dashboard"||own(modules,n.target)||n.target.startsWith("overview:")&&overviewIds.has(n.target.slice(9)))).map(n=>({target:n.target,label:typeof n.label==="string"?n.label.slice(0,50):""}));}
@@ -104,6 +105,11 @@
     document.documentElement.style.setProperty("--lcars-duration",String(100/state.lcarsSpeed));
     document.documentElement.style.setProperty("--lcars-transition-duration",String(50/state.lcarsTransitionSpeed));
     syncLcarsTimer();
+    for(const [id,value] of [["text-size",state.textSize],["icon-size",state.iconSize]]){$(id).value=String(value);$(id+"-value").value=value+"%"}
+    document.documentElement.style.setProperty("--info-text-scale",String(state.textSize/100));
+    document.documentElement.style.setProperty("--info-icon-scale",String(state.iconSize/100));
+    $("cycle-interval").value=String(state.cycleInterval);
+    $("lcars-sound-setting").hidden=state.theme!=="lcars";$("lcars-sound").checked=state.lcarsSound;
     $("lcars-motion-status").textContent=state.lcarsMotion?"Animations enabled in Organon Info.":"Animations paused in Organon Info.";
     const c=resolvedColors();for(const [k,v] of Object.entries(c))document.documentElement.style.setProperty("--"+k,v);
     // Keep theme identity and only change icon representation.
@@ -119,6 +125,19 @@
   for(const p of palettes)$("palette").append(new Option(p.name,p.id));
   for(const [role,label] of Object.entries(labels)){const l=el("label",label),i=el("input");i.type="color";i.dataset.role=role;i.setAttribute("aria-label",label);l.append(i);$("colour-controls").append(l);
     i.addEventListener("input",()=>{const a=activeAppearance();state.appearances[state.theme]={palette:a.palette,colors:{...a.colors,[role]:i.value}};applyAppearance();save()})}
+  for(const [id,key,min,max] of [["text-size","textSize",80,150],["icon-size","iconSize",75,175]])$(id).addEventListener("input",e=>{state[key]=bounded(Number(e.target.value),100,min,max);applyAppearance();save()});
+  $("cycle-interval").addEventListener("change",e=>{state.cycleInterval=Number(e.target.value);lastInteraction=Date.now();save()});
+  $("lcars-sound").addEventListener("change",e=>{state.lcarsSound=e.target.checked;save();if(state.lcarsSound)playLcarsSound()});
+  let soundContext=null;
+  function playLcarsSound(){if(state.theme!=="lcars"||!state.lcarsSound)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!soundContext)soundContext=new AC();soundContext.resume().catch(()=>{});const osc=soundContext.createOscillator(),gain=soundContext.createGain(),t=soundContext.currentTime;osc.type="sine";osc.frequency.setValueAtTime(660,t);osc.frequency.exponentialRampToValueAtTime(440,t+.09);gain.gain.setValueAtTime(.035,t);gain.gain.exponentialRampToValueAtTime(.001,t+.12);osc.connect(gain);gain.connect(soundContext.destination);osc.start(t);osc.stop(t+.13)}catch{}}
+  document.addEventListener("click",e=>{if(e.target.closest("button:not(:disabled)"))playLcarsSound()});
+  function notificationStatus(){const b=$("enable-notifications"),s=$("notification-status");if(!("Notification" in window)){b.disabled=true;s.textContent="Browser notifications unavailable; in-app alerts still work.";return}b.disabled=Notification.permission!=="default";s.textContent=Notification.permission==="granted"?"Browser notifications enabled.":Notification.permission==="denied"?"Browser notifications blocked; in-app alerts still work.":"In-app alerts work without browser permission."}
+  $("enable-notifications").addEventListener("click",async()=>{try{await Notification.requestPermission()}catch{}notificationStatus()});notificationStatus();
+  $("dismiss-change-alert").addEventListener("click",()=>$("change-alert").hidden=true);
+  function showDataAlert(title){$("change-alert-text").textContent=title+" · Information updated";$("change-alert").hidden=false;if("Notification" in window&&Notification.permission==="granted"){try{new Notification("Organon Info",{body:title+" · Information updated"})}catch{}}}
+  function updateFullscreen(){const b=$("fullscreen-toggle");b.disabled=!document.fullscreenEnabled;b.textContent=document.fullscreenElement?"Exit fullscreen":"Enter fullscreen"}
+  $("fullscreen-toggle").addEventListener("click",async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){setStatus("Fullscreen unavailable: "+e.message)}updateFullscreen()});
+  document.addEventListener("fullscreenchange",updateFullscreen);updateFullscreen();
   $("lcars-transition-speed").addEventListener("input",e=>{state.lcarsTransitionSpeed=bounded(Number(e.target.value),50,25,200);applyAppearance();save()});
   $("lcars-speed").addEventListener("input",e=>{state.lcarsSpeed=bounded(Number(e.target.value),50,25,200);applyAppearance();save()});
   $("lcars-motion").addEventListener("change",e=>{state.lcarsMotion=e.target.checked;applyAppearance();save();if(state.lcarsMotion)animateLcars()});
@@ -158,10 +177,10 @@
     const form=el("form",undefined,"weather-form"),input=el("input",undefined,"weather-input");input.type="search";input.placeholder="Search city";input.required=true;input.setAttribute("aria-label","Search city");
     const search=el("button","Find city");search.type="submit";const options=el("div"),status=el("p","Loading weather…","muted"),output=el("div");status.setAttribute("role","status");
     form.classList.add("card-config");form.append(input,search,options);body.append(form,el("p",c.name,"card-location muted"),output,status);
-    const update=async(force=false)=>{status.textContent="Loading weather…";try{const {data,at}=await getWeather(c,force);if(!output.isConnected)return;const w=data.current,[symbol,description]=weatherLabel(w.weather_code);output.replaceChildren();const row=el("div",undefined,"row weather-summary"),icon=el("span",undefined,"weather-icon"),reading=el("div");drawWeatherIcon(icon,w.weather_code);reading.append(el("span",Math.round(w.temperature_2m)+"°C","metric"),el("p",description,"weather-description"));row.append(icon,reading);output.append(row,el("p","Feels like "+Math.round(w.apparent_temperature)+"° · Wind "+Math.round(w.wind_speed_10m)+" km/h","muted"));
+    let weatherBusy=false;const update=async(force=false)=>{if(weatherBusy)return;weatherBusy=true;status.textContent="Loading weather…";try{const {data,at}=await getWeather(c,force);if(!output.isConnected)return;const w=data.current,[symbol,description]=weatherLabel(w.weather_code);output.replaceChildren();const row=el("div",undefined,"row weather-summary"),icon=el("span",undefined,"weather-icon"),reading=el("div");drawWeatherIcon(icon,w.weather_code);reading.append(el("span",Math.round(w.temperature_2m)+"°C","metric"),el("p",description,"weather-description"));row.append(icon,reading);output.append(row,el("p","Feels like "+Math.round(w.apparent_temperature)+"° · Wind "+Math.round(w.wind_speed_10m)+" km/h","muted"));
       if(data.daily?.time)for(let i=0;i<data.daily.time.length;i++){const day=el("p",data.daily.time[i]+"   "+Math.round(data.daily.temperature_2m_min[i])+"° / "+Math.round(data.daily.temperature_2m_max[i])+"°","muted forecast-day");output.append(day)}
-      status.textContent="Updated "+new Date(at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+" · Open-Meteo";
-    }catch(err){status.textContent="Weather unavailable. "+err.message+"; retry below."}};
+      body.organReport?.([w.temperature_2m,w.apparent_temperature,w.weather_code,w.wind_speed_10m,data.daily]);status.textContent="Updated "+new Date(at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+" · Open-Meteo";
+    }catch(err){status.textContent="Weather unavailable. "+err.message+"; retry below."}finally{weatherBusy=false}};body.organRefresh=()=>update(false);
     form.addEventListener("submit",async e=>{e.preventDefault();options.replaceChildren(el("p","Searching…","muted"));search.disabled=true;
       try{const q=new URLSearchParams({name:input.value.trim(),count:"5",language:"en",format:"json"}),r=await fetch("https://geocoding-api.open-meteo.com/v1/search?"+q,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error("City search unavailable");const d=await r.json();options.replaceChildren();
         for(const loc of d.results||[]){const name=[loc.name,loc.admin1,loc.country].filter(Boolean).join(", "),b=el("button",name);b.type="button";b.addEventListener("click",()=>onChange({name,lat:loc.latitude,lon:loc.longitude}));options.append(b)}if(!options.children.length)options.append(el("p","No locations found.","muted"));
@@ -211,14 +230,14 @@
     const f=el("form",undefined,"weather-form"),input=el("input",undefined,"weather-input");input.type="search";input.required=true;input.placeholder="Stop name or route, e.g. 187";input.setAttribute("aria-label","Search transport stop or route");
     const search=el("button","Find stop");search.type="submit";const findRoute=el("button","Find route");findRoute.type="button";const options=el("div"),status=el("p",c.id?"Loading transport data…":"Find a stop or route to begin.","muted"),output=el("div");status.setAttribute("role","status");
     f.classList.add("card-config");if(!c.id)body.closest(".card").classList.add("needs-config");else body.closest(".card").classList.remove("needs-config");f.append(input,search,findRoute,options);body.append(f,el("p",c.name?(c.mode==="route"?"Route "+c.name:c.name):"No stop or route selected","card-location muted"),output,status);
-    const refresh=async(force=false)=>{if(!c.id)return;if(c.mode==="route"){await showRoute();return}status.textContent="Loading departures…";
+    let transitBusy=false;const refresh=async(force=false)=>{if(!c.id||transitBusy)return;transitBusy=true;try{if(c.mode==="route"){await showRoute();return}status.textContent="Loading departures…";
       try{const {rows,base,at}=await getDepartures(c,force);if(!output.isConnected)return;output.replaceChildren();
         const active=rows.filter(d=>!d.cancelled&&Number.isFinite(Date.parse(d.when||d.plannedWhen))&&Date.parse(d.when||d.plannedWhen)>=Date.now()-60000).sort((a,b)=>Date.parse(a.when||a.plannedWhen)-Date.parse(b.when||b.plannedWhen)).slice(0,8);
         for(const d of active){const row=el("div",undefined,"departure-row"),line=el("span",d.line?.name||"Service","line-badge"),destination=el("span",d.direction||d.destination?.name||"Destination not supplied","destination"),time=el("strong");time.dataset.departure=String(Date.parse(d.when||d.plannedWhen));row.append(line,destination,time);output.append(row)}
         if(!active.length)output.append(el("p","No upcoming departures returned.","muted"));
-        updateCountdowns();status.textContent="Updated "+new Date(at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+" · "+(base===transitAPI?"VBB":"BVG fallback");
+        body.organReport?.(active.map(d=>[d.line?.name,d.direction||d.destination?.name,d.when||d.plannedWhen]));updateCountdowns();status.textContent="Updated "+new Date(at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+" · "+(base===transitAPI?"VBB":"BVG fallback");
       }catch(err){status.textContent="Departures unavailable: "+err.message+(output.children.length?" · Previous results may be stale.":"")}
-    };
+    }finally{transitBusy=false}};body.organRefresh=()=>refresh(false);
     async function showRoute(){
       status.textContent="Loading route "+c.name+"…";
       try{
@@ -242,7 +261,7 @@
             output.append(row);
           }
           if(!trips.length)output.append(el("p","No currently running trips returned.","muted"));
-          updateCountdowns();
+          body.organReport?.(trips.map(t=>[t.id||t.tripId,t.direction,t.stopovers?.map(s=>[s.stop?.id,s.departure||s.arrival||s.plannedDeparture||s.plannedArrival])]));updateCountdowns();
         }catch(err){output.append(el("p","Live trips unavailable: "+err.message,"muted"))}
       }catch(err){status.textContent="Route details unavailable: "+err.message}
     }
@@ -305,7 +324,7 @@
     body.append(summary,status,form,refresh);
     providerLink(body,"Exchange rates: Frankfurter","https://frankfurter.dev/");
     const update=async(force=false)=>{
-      status.textContent="Loading reference rate…";refresh.disabled=true;
+      if(refresh.disabled)return;status.textContent="Loading reference rate…";refresh.disabled=true;
       try{
         let rate=1,date="";
         if(c.base!==c.quote){
@@ -316,7 +335,7 @@
         const result=c.amount*rate;
         metric.textContent=new Intl.NumberFormat("en-GB",{style:"currency",currency:c.quote,maximumFractionDigits:2}).format(result);
         detail.textContent=c.amount.toLocaleString("en-GB")+" "+c.base+" · 1 "+c.base+" = "+new Intl.NumberFormat("en-GB",{maximumSignificantDigits:7}).format(rate)+" "+c.quote;
-        status.textContent=date?"Reference rate · "+date:"Same-currency conversion";
+        body.organReport?.([rate,date]);status.textContent=date?"Reference rate · "+date:"Same-currency conversion";
       }catch(err){status.textContent="Rate unavailable: "+err.message+(metric.textContent!=="—"?" · Previous value shown.":"")}
       finally{refresh.disabled=false}
     };
@@ -324,7 +343,7 @@
       if(!currencyCode(base)||!currencyCode(quote)||!Number.isFinite(n)||n<0||!Number.isFinite(n*1000000)){status.textContent="Enter a valid amount and three-letter currency codes.";return}
       onChange({base,quote,amount:n});
     });
-    refresh.addEventListener("click",()=>update(true));update();
+    body.organRefresh=()=>update(false);refresh.addEventListener("click",()=>update(true));update();
   }
   function renderHolidays(body,c,onChange){
     const form=el("form",undefined,"card-config");
@@ -336,7 +355,7 @@
     status.setAttribute("role","status");const refresh=el("button","Refresh holidays","card-config");refresh.type="button";
     body.append(heading,summary,list,status,form,refresh);providerLink(body,"Holiday data: Nager.Date","https://nagerholidays.com/");
     const update=async(force=false)=>{
-      status.textContent="Loading public holidays…";refresh.disabled=true;
+      if(refresh.disabled)return;status.textContent="Loading public holidays…";refresh.disabled=true;
       try{
         const now=new Date(),today=dateKey(now),year=now.getFullYear();
         const results=await Promise.all([year,year+1].map(y=>referenceData("https://nagerholidays.com/api/v4/Holidays/"+c.country+"/"+y,86400000,Array.isArray,force)));
@@ -345,23 +364,28 @@
         list.replaceChildren();metric.textContent=rows.length?dateLabel(rows[0].date):"—";detail.textContent=rows.length?rows[0].name:"No upcoming public holidays returned.";
         const limit=body.closest(".service-card")?rows.length:6;
         for(const h of rows.slice(0,limit)){const row=el("div",undefined,"reference-row");row.append(el("strong",dateLabel(h.date)),el("span",h.name));list.append(row)}
-        status.textContent=c.region?"Nationwide + "+c.region:"Nationwide only";
+        body.organReport?.(rows.map(h=>[h.date,h.name]));status.textContent=c.region?"Nationwide + "+c.region:"Nationwide only";
       }catch(err){status.textContent="Holidays unavailable: "+err.message+(list.children.length?" · Previous results shown.":"")}
       finally{refresh.disabled=false}
     };
     form.addEventListener("submit",e=>{e.preventDefault();const cc=country.value.trim().toUpperCase(),rr=region.value.trim().toUpperCase();
       if(!countryCode(cc)||!regionCode(rr,cc)){status.textContent="Enter a two-letter country and matching region code.";return}onChange({country:cc,region:rr})});
-    refresh.addEventListener("click",()=>update(true));update();
+    body.organRefresh=()=>update(false);refresh.addEventListener("click",()=>update(true));update();
   }
 
-  function content(card,c,onChange){const body=card.querySelector(".card-body");body.replaceChildren();if(c.type==="clock")renderClock(body,c.config,onChange);else if(c.type==="weather")renderWeather(body,c.config,onChange);else if(c.type==="transport")renderTransport(body,c.config,onChange);else if(c.type==="currency")renderCurrency(body,c.config,onChange);else if(c.type==="holidays")renderHolidays(body,c.config,onChange);else if(own(extras.modules,c.type))extras.modules[c.type].render(body,c.config,onChange)}
-  function makeCard(c,service=false){
-    const card=$("card-template").content.firstElementChild.cloneNode(true),m=modules[c.type];card.dataset.type=c.type;card.dataset.design=own(cardDesigns,c.design)?c.design:"classic";card.querySelector("h3").textContent=m.name;card.querySelector(".card-icon").textContent=state.theme==="pixel"?m.pixel:m.icon;
+  const autoRefresh=new Map();
+  function resetAutoRefresh(body,c){const entry={card:c,nextAt:Date.now()+(c.refreshInterval||0)*1000,last:undefined,busy:false};autoRefresh.set(body,entry);body.organRefresh=null;body.organReport=data=>{if(autoRefresh.get(body)!==entry||!body.isConnected||body.closest("[hidden]"))return;const signature=typeof data==="string"?data:JSON.stringify(data);if(entry.last!==undefined&&entry.last!==signature&&c.notifyChanges)showDataAlert(modules[c.type].name);entry.last=signature}}
+  function tickRefresh(){for(const [body,entry] of autoRefresh){if(!body.isConnected){autoRefresh.delete(body);continue}if(document.hidden||body.closest("[hidden]")||entry.busy||!entry.card.refreshInterval||typeof body.organRefresh!=="function"||Date.now()<entry.nextAt)continue;entry.nextAt=Date.now()+entry.card.refreshInterval*1000;entry.busy=true;Promise.resolve().then(()=>body.organRefresh()).catch(()=>{}).finally(()=>{entry.busy=false})}}
+  function content(card,c,onChange){const body=card.querySelector(".card-body");body.replaceChildren();if(modules[c.type].refreshable)resetAutoRefresh(body,c);if(c.type==="clock")renderClock(body,c.config,onChange);else if(c.type==="weather")renderWeather(body,c.config,onChange);else if(c.type==="transport")renderTransport(body,c.config,onChange);else if(c.type==="currency")renderCurrency(body,c.config,onChange);else if(c.type==="holidays")renderHolidays(body,c.config,onChange);else if(own(extras.modules,c.type))extras.modules[c.type].render(body,c.config,onChange)}
+  function makeCard(c,service=false,featured=false){
+    const card=$("card-template").content.firstElementChild.cloneNode(true),m=modules[c.type];card.dataset.type=c.type;if(featured)card.classList.add("featured-display");card.dataset.design=own(cardDesigns,c.design)?c.design:"classic";card.querySelector("h3").textContent=m.name;card.querySelector(".card-icon").textContent=state.theme==="pixel"?m.pixel:m.icon;
     const designSelect=card.querySelector(".card-design-select");
     for(const [key,name] of Object.entries(cardDesigns))designSelect.append(new Option(name,key));
     designSelect.value=card.dataset.design;
     if(service)card.querySelector(".card-design-setting").hidden=true;
     designSelect.addEventListener("change",()=>{if(!own(cardDesigns,designSelect.value))return;c.design=designSelect.value;card.dataset.design=c.design;save()});
+    if(featured)card.querySelector(".card-controls").hidden=true;
+    if(modules[c.type].refreshable&&!service){const settings=card.querySelector(".card-data-settings"),interval=card.querySelector(".card-refresh-select"),notify=card.querySelector(".card-notify-change");settings.hidden=false;interval.value=String(c.refreshInterval||0);notify.checked=c.notifyChanges===true;interval.addEventListener("change",()=>{c.refreshInterval=Number(interval.value);const entry=autoRefresh.get(card.querySelector(".card-body"));if(entry)entry.nextAt=Date.now()+c.refreshInterval*1000;save()});notify.addEventListener("change",()=>{c.notifyChanges=notify.checked;save()})}
     const onChange=(cfg,rerender=true)=>{c.config=cleanConfig(c.type,cfg);if(service)serviceConfigs[c.type]=c.config;else save();if(rerender)content(card,c,onChange)};
     const configure=card.querySelector(".card-config-toggle");configure.addEventListener("click",()=>{const open=card.classList.toggle("config-open");configure.setAttribute("aria-expanded",String(open));configure.textContent=open?"Done":"Configure"});
     card.querySelector(".remove").addEventListener("click",()=>{captureLayout();state.cards=state.cards.filter(x=>x.id!==c.id);renderDashboard();save()});
@@ -379,7 +403,14 @@
     for(const n of saved){const c=state.cards.find(x=>x.id===String(n.id));if(c){c.x=n.x??0;c.y=n.y??0;c.w=n.w??4;c.h=n.h??3}}
     state.cards.sort((a,b)=>a.y-b.y||a.x-b.x);
   }
+  function renderFeatured(){
+    const host=$("featured-card");host.replaceChildren();const c=activeOverview().featured;
+    host.hidden=page!=="dashboard"||!c;document.body.classList.toggle("has-featured",!host.hidden);
+    if(host.hidden)return;
+    const {card,mount}=makeCard(c,false,true);host.append(card);mount();
+  }
   function renderDashboard(){
+    renderFeatured();
     rebuilding=true;if(grid){grid.destroy(false);grid=null}
     dashboard.replaceChildren();dashboard.classList.add("fallback");dashboard.classList.toggle("editing",editing);
     const mounts=[];
@@ -450,7 +481,7 @@
       const row=el("div",undefined,"overview-edit-row"),name=el("input");name.value=o.name;name.maxLength=60;name.setAttribute("aria-label","Overview name");
       name.addEventListener("change",()=>{o.name=name.value.trim()||"Overview";name.value=o.name;save();renderNavigation();updateOverviewPicker();updateDashboardHeading();renderNavigationEditor()});
       const open=button(o.id===state.activeOverview?"Active":"Open",()=>{$("settings-dialog").close();navigate(overviewTarget(o.id))});
-      const duplicate=button("Duplicate",()=>{captureLayout();const copy={id:uid(),name:o.name+" copy",cards:JSON.parse(JSON.stringify(o.cards)).map(c=>({...c,id:uid()}))};state.overviews.push(copy);save();renderOverviewEditor();renderNavigationEditor();updateOverviewPicker()});
+      const duplicate=button("Duplicate",()=>{captureLayout();const copy={id:uid(),name:o.name+" copy",cards:JSON.parse(JSON.stringify(o.cards)).map(c=>({...c,id:uid()})),featured:o.featured?{...JSON.parse(JSON.stringify(o.featured)),id:uid()}:null};state.overviews.push(copy);save();renderOverviewEditor();renderNavigationEditor();updateOverviewPicker()});
       const remove=button("Remove",()=>{
         if(state.overviews.length===1)return;
         if(!confirm("Remove "+o.name+" and its cards?"))return;
@@ -460,7 +491,8 @@
         if(wasActive){state.activeOverview=state.overviews[0].id;if(page==="dashboard")renderDashboard()}
         save();renderOverviewEditor();renderNavigationEditor();renderNavigation();updateOverviewPicker();updateDashboardHeading();
       });
-      remove.disabled=state.overviews.length===1;row.append(name,open,duplicate,remove);host.append(row);
+      remove.disabled=state.overviews.length===1;row.append(name,open,duplicate,remove);
+      const featureLabel=el("label","Featured card","featured-setting"),feature=el("select");feature.setAttribute("aria-label","Featured card for "+o.name);feature.append(new Option("None",""));for(const [type,m] of Object.entries(modules))feature.append(new Option(m.name,type));feature.value=o.featured?.type||"";feature.addEventListener("change",()=>{o.featured=feature.value?freshCard(feature.value):null;save();if(o.id===state.activeOverview)renderFeatured()});featureLabel.append(feature);const group=el("div",undefined,"overview-editor-group");group.append(row,featureLabel);host.append(group);
     }
   }
   function refreshWorkspaceSettings(){renderOverviewEditor();renderNavigationEditor();updateOverviewPicker()}
@@ -473,7 +505,7 @@
     captureLayout();const o=targetOverview(next);
     if(o){state.activeOverview=o.id;page="dashboard"}else page=next;
     dashboard.hidden=page!=="dashboard";$("dashboard-actions").hidden=page!=="dashboard";$("service-page").hidden=page==="dashboard";
-    if(page==="dashboard"){$("service-page").replaceChildren();renderDashboard()}else renderService();
+    if(page==="dashboard"){$("service-page").replaceChildren();renderDashboard()}else{renderFeatured();renderService()}
     renderNavigation();updateOverviewPicker();updateDashboardHeading();save();
   }
   // Animate each visible card in place, not its GridStack wrapper.
@@ -482,7 +514,7 @@
   const motionAllowed=()=>state.theme==="lcars"&&state.lcarsMotion&&!document.hidden&&typeof Element.prototype.animate==="function";
   const activeView=()=>page==="dashboard"?dashboard:$("service-page");
   function transitionCards(view){
-    return Array.from(view.querySelectorAll(".card")).map(card=>{
+    return Array.from(view.querySelectorAll(".card")).concat(view===dashboard?Array.from($("featured-card").querySelectorAll(".card")):[]).map(card=>{
       const cover=el("div",undefined,"lcars-transition-cover");
       cover.setAttribute("aria-hidden","true");card.append(cover);
       return {card,cover,animations:[]};
@@ -526,8 +558,27 @@
   }
   document.addEventListener("click",e=>{const b=e.target.closest("button[data-page]");if(b)navigate(b.dataset.page)});
   $("edit-layout").addEventListener("click",()=>{editing=!editing;$("edit-layout").setAttribute("aria-pressed",String(editing));$("edit-layout").textContent=editing?"Done editing":"Edit layout";dashboard.classList.toggle("editing",editing);if(grid){grid.enableMove(editing);grid.enableResize(editing)}captureLayout();save()});
-  $("add-card").addEventListener("click",()=>$("card-dialog").showModal());
-  for(const [type,m] of Object.entries(modules)){const b=el("button",m.icon+" "+m.name+" — "+m.description);b.type="button";b.addEventListener("click",()=>{captureLayout();const y=state.cards.reduce((v,c)=>Math.max(v,c.y+c.h),0);state.cards.push(freshCard(type,0,y));renderDashboard();save();$("card-dialog").close()});$("card-library").append(b)}
+  $("add-card").addEventListener("click",()=>{$("card-search").value="";filterLibrary();$("card-dialog").showModal()});
+  // Static design previews never call a provider.
+  for(const [type,m] of Object.entries(modules)){
+    const tile=el("div",undefined,"library-tile");tile.dataset.search=(m.name+" "+m.description+" "+type).toLowerCase();
+    const sample=el("article",undefined,"card preview-card");sample.dataset.design="classic";
+    const head=el("header",undefined,"card-head");head.append(el("span",m.icon,"preview-icon"),el("h3",m.name));
+    const body=el("div",undefined,"card-body");body.append(el("div","Preview","metric"),el("p",m.description,"muted"));const track=el("div",undefined,"card-track");track.setAttribute("aria-hidden","true");track.append(el("i"));sample.append(head,body,track);
+    const label=el("label","Design"),select=el("select");select.setAttribute("aria-label",m.name+" design");for(const [k,v] of Object.entries(cardDesigns))select.append(new Option(v,k));label.append(select);select.addEventListener("change",()=>sample.dataset.design=select.value);
+    const add=button("Add "+m.name,()=>{captureLayout();const y=state.cards.reduce((v,c)=>Math.max(v,c.y+c.h),0);const card=freshCard(type,0,y);card.design=select.value;state.cards.push(card);renderDashboard();save();$("card-dialog").close()});
+    tile.append(sample,label,add);$("card-library").append(tile);
+  }
+  function filterLibrary(){const q=$("card-search").value.trim().toLowerCase();$("card-library").querySelectorAll(".library-tile").forEach(tile=>tile.hidden=!tile.dataset.search.includes(q))}
+  $("card-search").addEventListener("input",filterLibrary);
+  let lastInteraction=Date.now();
+  for(const event of ["pointerdown","keydown","input"])document.addEventListener(event,()=>{lastInteraction=Date.now()},{passive:true});
+  function cyclePages(){
+    if(!state.cycleInterval||document.hidden||navigating||editing||document.querySelector("dialog[open]")||Date.now()-lastInteraction<state.cycleInterval*1000)return;
+    const targets=[...new Set([...state.overviews.map(o=>overviewTarget(o.id)),...state.navigation.top.concat(state.navigation.left).map(n=>n.target).filter(t=>t!=="dashboard"&&validTarget(t))])];
+    if(targets.length<2)return;const current=page==="dashboard"?overviewTarget(state.activeOverview):page;
+    lastInteraction=Date.now();navigate(targets[(targets.indexOf(current)+1)%targets.length]);
+  }
   // Decorative movement, not measured activity.
   function animateLcars(){
     if(state.theme!=="lcars"||document.hidden||!state.lcarsMotion)return;
@@ -542,6 +593,6 @@
     });
   }
   document.addEventListener("visibilitychange",()=>{document.body.classList.toggle("paused",document.hidden);if(!document.hidden)animateLcars()});
-  setInterval(()=>{extras.tick(state,serviceConfigs,save);if(!document.hidden){updateClocks();updateCountdowns()}},1000);
+  setInterval(()=>{extras.tick(state,serviceConfigs,save);if(!document.hidden){updateClocks();updateCountdowns();tickRefresh();cyclePages()}},1000);
   applyAppearance();renderDashboard();renderNavigation();updateOverviewPicker();updateDashboardHeading();save();animateLcars();
 })();
