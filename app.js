@@ -23,7 +23,7 @@
   const validZone=z=>{try{new Intl.DateTimeFormat("en",{timeZone:z});return typeof z==="string"&&z.length<=100}catch{return false}};
   const defaultConfig=type=>type==="clock"?{zone:"Europe/Berlin"}:type==="weather"?{name:"Berlin, Germany",lat:52.52,lon:13.405}:{id:"",name:""};
   const freshCard=(type,x=0,y=0)=>({id:uid(),type,x,y,w:4,h:type==="weather"?4:3,config:defaultConfig(type)});
-  const defaults=()=>({version:1,theme:"organon",lcarsMotion:true,lcarsSpeed:50,appearances:{},cards:[freshCard("clock",0,0),freshCard("weather",4,0),freshCard("transport",8,0)]});
+  const defaults=()=>({version:1,theme:"organon",lcarsMotion:true,lcarsSpeed:50,lcarsTransitionSpeed:50,appearances:{},cards:[freshCard("clock",0,0),freshCard("weather",4,0),freshCard("transport",8,0)]});
   function cleanConfig(type,c){
     if(type==="clock")return {zone:validZone(c?.zone)?c.zone:"Europe/Berlin"};
     if(type==="weather"&&typeof c?.name==="string"&&c.name.trim()&&c.name.length<=150&&Number.isFinite(c.lat)&&Math.abs(c.lat)<=90&&Number.isFinite(c.lon)&&Math.abs(c.lon)<=180)return {name:c.name,lat:c.lat,lon:c.lon};
@@ -32,7 +32,7 @@
   }
   function validate(raw){
     if(!raw||raw.version!==1||!Array.isArray(raw.cards)||!own(themes,raw.theme))throw Error("Unsupported or invalid Organon Info settings file.");
-    const result={version:1,theme:raw.theme,lcarsMotion:raw.lcarsMotion!==false,lcarsSpeed:bounded(raw.lcarsSpeed,50,25,200),appearances:{},cards:[]}, ids=new Set();
+    const result={version:1,theme:raw.theme,lcarsMotion:raw.lcarsMotion!==false,lcarsSpeed:bounded(raw.lcarsSpeed,50,25,200),lcarsTransitionSpeed:bounded(raw.lcarsTransitionSpeed,bounded(raw.lcarsSpeed,50,25,200),25,200),appearances:{},cards:[]}, ids=new Set();
     for(const [key,a] of Object.entries(raw.appearances||{})){
       if(!own(themes,key)||!a||typeof a!=="object")continue;
       const colors={};for(const role of Object.keys(labels))if(hex(a.colors?.[role]))colors[role]=a.colors[role];
@@ -73,7 +73,12 @@
     $("lcars-speed").value=String(state.lcarsSpeed);
     $("lcars-speed").disabled=!state.lcarsMotion;
     $("lcars-speed-value").value=state.lcarsSpeed+"%";
+    $("lcars-transition-speed-setting").hidden=state.theme!=="lcars";
+    $("lcars-transition-speed").value=String(state.lcarsTransitionSpeed);
+    $("lcars-transition-speed").disabled=!state.lcarsMotion;
+    $("lcars-transition-speed-value").value=state.lcarsTransitionSpeed+"%";
     document.documentElement.style.setProperty("--lcars-duration",String(100/state.lcarsSpeed));
+    document.documentElement.style.setProperty("--lcars-transition-duration",String(50/state.lcarsTransitionSpeed));
     syncLcarsTimer();
     $("lcars-motion-status").textContent=state.lcarsMotion?"Animations enabled in Organon Info.":"Animations paused in Organon Info.";
     const c=resolvedColors();for(const [k,v] of Object.entries(c))document.documentElement.style.setProperty("--"+k,v);
@@ -90,6 +95,7 @@
   for(const p of palettes)$("palette").append(new Option(p.name,p.id));
   for(const [role,label] of Object.entries(labels)){const l=el("label",label),i=el("input");i.type="color";i.dataset.role=role;i.setAttribute("aria-label",label);l.append(i);$("colour-controls").append(l);
     i.addEventListener("input",()=>{const a=activeAppearance();state.appearances[state.theme]={palette:a.palette,colors:{...a.colors,[role]:i.value}};applyAppearance();save()})}
+  $("lcars-transition-speed").addEventListener("input",e=>{state.lcarsTransitionSpeed=bounded(Number(e.target.value),50,25,200);applyAppearance();save()});
   $("lcars-speed").addEventListener("input",e=>{state.lcarsSpeed=bounded(Number(e.target.value),50,25,200);applyAppearance();save()});
   $("lcars-motion").addEventListener("change",e=>{state.lcarsMotion=e.target.checked;applyAppearance();save();if(state.lcarsMotion)animateLcars()});
   $("theme").addEventListener("change",e=>{state.theme=e.target.value;applyAppearance();save()});
@@ -250,7 +256,7 @@
   }
   async function playCards(items,part,frames,options){
     const animations=items.map(item=>{
-      const animation=item[part].animate(frames,{...options,duration:options.duration*100/state.lcarsSpeed,fill:"both"});
+      const animation=item[part].animate(frames,{...options,duration:options.duration*100/state.lcarsTransitionSpeed,fill:"both"});
       item.animations.push(animation);return animation.finished.catch(()=>{});
     });
     await Promise.all(animations);
