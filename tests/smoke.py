@@ -36,7 +36,7 @@ assert len(palettes) == 21 and len({p["id"] for p in palettes}) == 21 and genera
 print("PASS: HTML IDs, script/style paths, exact 21 palette records", flush=True)
 
 try:
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import sync_playwright, expect
 except ImportError:
     print("SKIP browser acceptance: Playwright not installed in isolated interpreter", flush=True)
     sys.exit(0)
@@ -88,10 +88,32 @@ try:
         page.locator("#dashboard .remove").last.click()
         assert page.locator("#dashboard .card").count() == 3
         page.locator('nav [data-page="clock"]').click()
-        assert page.locator("#dashboard").is_hidden()
-        assert page.locator("#service-page .card").count() == 1
+        expect(page.locator("#dashboard")).to_be_hidden(timeout=10000)
+        expect(page.locator("#service-page .card")).to_have_count(1, timeout=10000)
         page.locator('nav [data-page="dashboard"]').click()
-        assert page.locator("#service-page").is_hidden()
+        expect(page.locator("#service-page")).to_be_hidden(timeout=10000)
+        page.locator("#settings").click()
+        page.locator("#lcars-motion").uncheck()
+        page.locator("#new-overview").click()
+        expect(page.locator("#overview-editor .overview-editor-group")).to_have_count(2)
+        page.locator("#overview-editor .featured-setting select").first.select_option("clock")
+        page.locator("#settings-dialog form button").click()
+        expect(page.locator("#featured-card .card")).to_be_visible()
+        page.locator("#overview-picker").select_option(index=1)
+        expect(page.locator("#featured-card")).to_be_hidden()
+        expect(page.locator("#dashboard .card")).to_have_count(0)
+        page.locator("#add-card").click()
+        page.locator("#card-search").fill("notes")
+        page.locator("#card-library .library-tile:visible select").first.select_option("minimal")
+        page.locator("#card-library .library-tile:visible button").first.click()
+        expect(page.locator("#dashboard .card")).to_have_count(1)
+        expect(page.locator("#dashboard .card")).to_have_attribute("data-design","minimal")
+        page.reload(wait_until="domcontentloaded")
+        expect(page.locator("#dashboard .card")).to_have_count(1)
+        expect(page.locator("#dashboard .card")).to_have_attribute("data-design","minimal")
+        page.locator("#overview-picker").select_option(index=0)
+        expect(page.locator("#featured-card .card")).to_be_visible()
+        expect(page.locator("#dashboard .card")).to_have_count(3)
         page.set_viewport_size({"width":390,"height":844})
         assert page.locator("#dashboard").is_visible()
         assert not errors, errors

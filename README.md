@@ -14,7 +14,7 @@ A standalone, card-based information dashboard in the Organon ecosystem.
 ## Appearance and themes — owner decisions, 15 December 2026
 
 - Settings menu includes a selector for four main visual styles.
-- Confirmed themes: Organon Default, modern Picard LCARS, 8-bit, and dark iOS-inspired Modern Neon (working name). Owner accepted the other three themes on 15 December 2026 and approved the revised dark LCARS mockup at 23:17 Berlin.
+- Confirmed themes: Organon Default, LCARS 2400 (modern Picard reference), 8-bit, and dark iOS-inspired Modern Neon (working name). Owner accepted the other three themes on 15 December 2026 and approved the revised dark LCARS mockup at 23:17 Berlin.
 - All four default themes have dark backgrounds. Modern Neon uses rounded modern widgets, colourful emoji/icons, soft gradients and clean typography.
 - Themes change the overall visual treatment (not merely the palette). Users can also customise colours within each theme.
 - LCARS controlling reference: https://github.com/MichalSvatos/pi-hole-star-trek-picard (lcars-picard.css, v2.2.3, MIT). Use modern Picard rather than classic orange/purple LCARS. No wreath. Predominantly black interiors and dark blue-grey rails, limited lighter grey, restrained cyan and red-orange accents. Approved revised HTML mockup: organon-info-lcars-preview.html (conversation attachment; not yet copied locally).
@@ -31,10 +31,17 @@ A standalone, card-based information dashboard in the Organon ecosystem.
 
 ## Run the development build
 
-Open `index.html` in Chrome. The first build includes configurable clock, weather and transport cards, four theme styles, 21 colour presets, individual colours, animated rails and dots, localStorage and settings import/export. Uses pinned GridStack 12.6.0 via CDN with native edit controls as fallback and Google Fonts; network connectivity required for APIs and these assets. Open-Meteo free API use is non-commercial; no keys included. Transport uses the existing Organon Transit VBB/BVG request pattern, with stop search and departure countdowns. Browser and live API tests are outstanding.
+Open index.html in Chrome, or use https://cinaedvsstudios.github.io/organon_info/. Current runtime release: **0.1.21**.
+
+- 39 information and utility card types, with Classic, Technical, Instrument and Minimal designs.
+- Four distinct theme layouts: Organon Default, LCARS 2400, 8-bit and Modern Neon; 21 Gallery palettes and custom colours.
+- Dashboard card layout editing; configurable top and side navigation; independent saved overviews, optional featured card; searchable visual card library.
+- Settings for separate LCARS background/transition speeds, text/icon scale, fullscreen, optional page cycling and sounds. Supported data cards offer opt-in automatic refresh and change alerts.
+- Browser-local settings persistence and JSON export/import. No account or secret stored in exports. TMDB, Ticketmaster and DHL require user-supplied authorised credentials held only in the open page.
+- Live data depends on API availability, provider terms, quotas and browser CORS. Automatic checks run only while the relevant card is displayed and the page is visible; browser notifications require permission. Alarms need the site open.
 
 ## Project status
 
-Owner approved start at 23:58 Berlin, 15 December 2026 (MAKE IT SO), and requested public GitHub visibility. First local development build 0.1.0 now exists: open index.html in Chrome. HTML, CSS and JavaScript syntax/structural checks passed; browser/API acceptance, commit/push and deployment are not yet verified. Remote cinaedvsstudios/organon_info verified PUBLIC on 16 December 2026 at 00:23 Berlin after owner changed visibility. Local source commit/push and deployment remain outstanding. See [development checkpoint](docs/development-checkpoint.md) for the start sequence and outstanding verification.
+The public GitHub repository is the current verified source. Runtime v0.1.21 source/state checks passed: JavaScript syntax, HTML ID references, legacy migration, settings round trip and all 39 registered card defaults. Browser visual acceptance, live provider requests and latest Pages deployment remain unverified. Local F: connector is currently timing out; local checkout synchronization is outstanding. See [development checkpoint](docs/development-checkpoint.md) for precise receipts and remaining checks.
 
-See [API research and dashboard options](docs/api-research.md) for candidates, sources, and the proposed validation order. Proposed features and implementation choices are not yet owner-approved.
+See [API research and dashboard options](docs/api-research.md) for original research candidates; actual provider implementations are in app.js and extras.js.
