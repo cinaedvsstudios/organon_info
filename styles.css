@@ -268,3 +268,69 @@
 /* 0.1.12 — independent transition speed; preserve the approved .28s hover at 50%. */
 [data-theme=lcars]{--lcars-transition-duration:1}
 [data-theme=lcars] button{transition-duration:calc(.28s * var(--lcars-transition-duration))}
+
+/* 0.1.13 — independent card designs; the classic card is unchanged. */
+.card-design-setting{display:none;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;border-bottom:1px solid var(--border);font-size:.8rem;color:var(--muted);flex-shrink:0}
+.editing .card-design-setting,.card.config-open .card-design-setting{display:flex}
+.card-design-select{min-width:0;max-width:65%;padding:4px 8px;font-size:.8rem;border-radius:4px}
+.card[data-design=technical],.card[data-design=instrument],.card[data-design=minimal]{container-type:inline-size}
+.card[data-design=technical]{border-radius:0;border:1px solid var(--border);background:var(--card);box-shadow:none}
+.card[data-design=technical] .card-head{border-radius:0;border:0;border-bottom:2px solid var(--primary);background:color-mix(in srgb,var(--card) 78%,var(--primary));padding:8px 10px}
+.card[data-design=technical] .card-head h3{letter-spacing:.11em}
+.card[data-design=technical] .card-body{background-image:linear-gradient(to bottom,color-mix(in srgb,var(--primary) 12%,transparent) 1px,transparent 1px);background-size:100% 24px;padding:10px}
+.card[data-design=technical] [data-clock-zone],.card[data-design=technical] .weather-summary{padding:10px;border:1px solid var(--border);background:var(--card)}
+.card[data-design=technical] .metric{font-family:"Ubuntu Mono",monospace;font-size:clamp(1.3rem,13cqi,3.8rem);letter-spacing:0;font-variant-numeric:tabular-nums}
+.card[data-design=technical] .forecast-day,.card[data-design=technical] .departure-row{padding:5px 8px;border-left:3px solid var(--primary);border-bottom:1px solid var(--border);background:var(--card)}
+.card[data-design=technical] .departure-row:nth-child(even){border-left-color:var(--accent)}
+.card[data-design=technical] .card-track{height:6px;background:repeating-linear-gradient(90deg,var(--primary) 0 12px,var(--card) 12px 16px)}
+.card[data-design=instrument]{border:3px solid var(--primary);border-radius:24px;background:var(--card);box-shadow:inset 0 0 0 3px var(--bg)}
+.card[data-design=instrument] .card-head{margin:5px 5px 0;border-radius:15px 15px 0 0;background:color-mix(in srgb,var(--card) 70%,var(--primary));border:0}
+.card[data-design=instrument] .card-body{padding:12px}
+.card[data-design=instrument] [data-clock-zone],.card[data-design=instrument] .weather-summary{position:relative;text-align:center;justify-content:center;min-height:112px;padding:20px 10px;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--accent) 10%,var(--card)),var(--card) 70%);border:1px solid var(--border);border-radius:60% / 28%;box-shadow:inset 0 0 0 5px var(--card),inset 0 0 0 6px var(--primary)}
+.card[data-design=instrument] .metric{font-size:clamp(1.5rem,15cqi,4rem);font-variant-numeric:tabular-nums}
+.card[data-design=instrument] .departure-row{border:1px solid var(--border);border-radius:18px;margin:6px 0;padding:6px 8px}
+.card[data-design=instrument] .departure-row strong{border:1px solid var(--primary);border-radius:999px;min-width:54px;text-align:center;padding:5px}
+.card[data-design=instrument] .card-track{height:5px;margin:0 12px 5px;border-radius:4px}
+.card[data-design=minimal]{border:1px solid color-mix(in srgb,var(--primary) 55%,var(--card));border-radius:6px;box-shadow:none;background:var(--card)}
+.card[data-design=minimal] .card-head{background:transparent;border:0;padding:10px 12px 0;min-height:32px;color:var(--muted)}
+.card[data-design=minimal] .card-head::before{display:none}
+.card[data-design=minimal] .card-head h3{font-size:.78rem;letter-spacing:.13em;text-transform:uppercase}
+.card[data-design=minimal] .card-body{padding:12px}
+.card[data-design=minimal] .metric{font-weight:300;font-size:clamp(1.5rem,16cqi,4.2rem);line-height:1.04}
+.card[data-design=minimal] .weather-summary{gap:10px}
+.card[data-design=minimal] .weather-icon svg{width:42px;height:40px}
+.card[data-design=minimal] .departure-row{border-bottom-color:color-mix(in srgb,var(--primary) 40%,var(--card))}
+.card[data-design=minimal] .line-badge{background:transparent;color:var(--accent);padding:0 4px}
+.card[data-design=minimal] .card-track{height:2px;background:transparent}
+[data-theme=lcars] .card[data-design=technical] .card-head::before{width:16px;height:12px;background:var(--signal)}
+[data-theme=lcars] .card[data-design=instrument]{border-radius:28px 8px 28px 8px;border-width:2px 6px 2px 6px}
+[data-theme=lcars] .card[data-design=instrument] .card-head{border-radius:16px 0 0 0}
+[data-theme=lcars] .card[data-design=minimal]{border-radius:0;border-left:3px solid var(--primary)}
+[data-theme=lcars] .card[data-design=minimal] .card-head{color:var(--muted)}
+[data-theme=lcars] .card[data-design=technical] .card-body .metric{font-size:clamp(1.3rem,13cqi,3.8rem);font-weight:400}
+[data-theme=lcars] .card[data-design=instrument] .card-body .metric{font-size:clamp(1.5rem,15cqi,4rem);font-weight:400}
+[data-theme=lcars] .card[data-design=minimal] .card-body .metric{font-size:clamp(1.5rem,16cqi,4.2rem);font-weight:300}
+[data-theme=organon] .card[data-design=instrument]{border:4px double var(--primary)}
+[data-theme=organon] .card[data-design=technical] .card-head{border-bottom:3px double var(--primary)}
+[data-theme=pixel] .card[data-design=instrument],[data-theme=pixel] .card[data-design=instrument] [data-clock-zone],[data-theme=pixel] .card[data-design=instrument] .weather-summary,[data-theme=pixel] .card[data-design=instrument] .departure-row,[data-theme=pixel] .card[data-design=instrument] .departure-row strong,[data-theme=pixel] .card[data-design=instrument] .card-head{border-radius:0}
+[data-theme=pixel] .card[data-design=instrument] [data-clock-zone],[data-theme=pixel] .card[data-design=instrument] .weather-summary{background:var(--card);border:3px double var(--accent)}
+[data-theme=pixel] .card[data-design=minimal]{border-radius:0}
+[data-theme=pixel] .card[data-design=technical] .metric,[data-theme=pixel] .card[data-design=instrument] .metric,[data-theme=pixel] .card[data-design=minimal] .metric{font-family:var(--head);font-size:clamp(.8rem,8cqi,2rem);line-height:1.5}
+[data-theme=neon] .card[data-design=technical]{background:color-mix(in srgb,var(--card) 90%,var(--primary));border-radius:10px}
+[data-theme=neon] .card[data-design=instrument]{background:radial-gradient(ellipse at top,color-mix(in srgb,var(--primary) 28%,var(--card)),var(--card));border:2px solid var(--accent)}
+[data-theme=neon] .card[data-design=minimal]{border-radius:20px;border:0;background:color-mix(in srgb,var(--card) 85%,var(--bg))}
+
+/* 0.1.14 — reference data cards, using existing theme and design tokens. */
+.module-summary{padding:10px 0}
+.module-summary .metric{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.reference-list{margin:8px 0}
+.reference-row{display:flex;align-items:baseline;gap:8px;padding:5px 0;border-bottom:1px solid var(--border)}
+.reference-row strong{color:var(--accent);font-size:.85em;min-width:6em}
+.reference-row span{flex:1;min-width:0;overflow-wrap:anywhere}
+.card[data-design=technical] .module-summary{padding:10px;border:1px solid var(--border);background:var(--card)}
+.card[data-design=technical] .reference-row{border-left:3px solid var(--primary);padding:5px 8px;background:var(--card)}
+.card[data-design=instrument] .module-summary{text-align:center;border:1px solid var(--border);border-radius:60% / 28%;padding:20px 10px;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--accent) 10%,var(--card)),var(--card) 70%);box-shadow:inset 0 0 0 5px var(--card),inset 0 0 0 6px var(--primary)}
+.card[data-design=instrument] .reference-row{border:1px solid var(--border);border-radius:16px;margin:6px 0;padding:6px 8px}
+[data-theme=pixel] .card[data-design=instrument] .module-summary,[data-theme=pixel] .card[data-design=instrument] .reference-row{border-radius:0}
+[data-theme=lcars] nav button{min-width:0;padding-inline:12px}
+@media(min-width:601px) and (max-width:1100px){[data-theme=lcars] .masthead nav{flex-wrap:wrap;justify-content:flex-end}}
