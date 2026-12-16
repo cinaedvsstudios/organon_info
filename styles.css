@@ -387,3 +387,56 @@
 [data-theme=neon] .line-badge{background:var(--secondary);color:var(--text);border-radius:12px}
 [data-theme=neon] dialog{border-radius:28px;background:color-mix(in srgb,var(--card) 90%,var(--bg));box-shadow:0 20px 70px #0007}
 @media(max-width:600px){[data-theme=neon] .masthead{margin:8px;padding:12px;border-radius:20px}[data-theme=pixel] .masthead{margin:8px}[data-theme=pixel] nav button{font-size:.65rem}}
+
+/* 0.1.17 — separate interface architectures, not palette swaps. */
+.pixel-screen-heading,.neon-welcome{display:none}
+[data-theme=pixel] body{display:grid;grid-template-columns: minmax(0,1fr);grid-template-rows:auto auto 1fr auto;min-height:100vh}
+[data-theme=pixel] .masthead{display:grid;grid-template-columns:1fr;gap:12px;padding:12px 16px;margin:12px auto 0;width:min(96%,1440px)}
+[data-theme=pixel] .masthead .brand{justify-content:space-between}
+[data-theme=pixel] .masthead nav{border-top:3px solid var(--primary);padding-top:10px;display:flex;justify-content:flex-start;gap:8px}
+[data-theme=pixel] .masthead nav button{min-height:38px}
+[data-theme=pixel] main{width:100%;max-width:1440px;padding:10px 20px}
+[data-theme=pixel] .workspace{display:grid;grid-template-columns:190px minmax(0,1fr);gap:14px;align-items:start}
+[data-theme=pixel] .lcars-sidebar{display:flex;flex-direction:column;border:4px solid var(--primary);background:var(--card);padding:10px;gap:8px;box-shadow:5px 5px 0 var(--secondary)}
+[data-theme=pixel] .lcars-cap{font-size:.7rem;line-height:1.8;text-transform:uppercase;border-bottom:3px dashed var(--border);padding:10px 0}
+[data-theme=pixel] .lcars-cap strong{display:block;color:var(--accent)}
+[data-theme=pixel] #left-links{display:grid;gap:8px}
+[data-theme=pixel] #left-links button{text-align:left;font-family:var(--head);font-size:.62rem;line-height:1.8}
+[data-theme=pixel] #left-links button::before{content:"▸ ";color:var(--accent)}
+[data-theme=pixel] .lcars-side-label{padding:10px 0;border-top:3px dashed var(--border);font-size:.7rem}
+[data-theme=pixel] .lcars-side-fill{display:none}
+[data-theme=pixel] .workspace-content{min-width:0;border:4px double var(--primary);background:var(--bg);padding:12px;box-shadow:6px 6px 0 var(--secondary)}
+[data-theme=pixel] .pixel-screen-heading{display:flex;justify-content:space-between;align-items:center;font-family:var(--head);font-size:.65rem;line-height:1.8;background:var(--primary);color:var(--bg);padding:10px}
+[data-theme=pixel] .page-head{display:block;border-bottom:3px dashed var(--primary);padding:16px 0 10px}
+[data-theme=pixel] #dashboard-actions{margin-top:12px}
+[data-theme=pixel] .page-head p{font-size:.85rem}
+[data-theme=pixel] #dashboard{margin-top:8px}
+[data-theme=pixel] footer{text-align:center;border-top:3px solid var(--primary)}
+[data-theme=neon] body{padding-bottom:100px}
+[data-theme=neon] .masthead{display:block;position:relative;background:transparent;box-shadow:none;border:0;text-align:center;padding:15px 20px 4px;margin:0}
+[data-theme=neon] .masthead .brand{justify-content:center}
+[data-theme=neon] .masthead nav{position:fixed;z-index:100;bottom:15px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);width:max-content;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:7px;padding:10px;border-radius:26px;background:color-mix(in srgb,var(--card) 90%,transparent);border:1px solid color-mix(in srgb,var(--text) 20%,transparent);backdrop-filter:blur(20px);box-shadow:0 12px 44px #0007}
+[data-theme=neon] .masthead nav button{flex-shrink:0;min-height:44px}
+[data-theme=neon] .masthead nav button[data-page]::before{content:attr(data-nav-icon);display:block;font-size:1.25rem;line-height:1.2}
+[data-theme=neon] .rail{display:none}
+[data-theme=neon] main{width:100%;max-width:1400px;padding:12px 24px}
+[data-theme=neon] .workspace{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:24px;align-items:start}
+[data-theme=neon] .workspace-content{grid-column:1;grid-row:1;min-width:0}
+[data-theme=neon] .lcars-sidebar{grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:12px;background:color-mix(in srgb,var(--card) 66%,transparent);padding:18px;border:1px solid color-mix(in srgb,var(--text) 12%,transparent);border-radius:26px}
+[data-theme=neon] .lcars-cap{font-size:.8rem;color:var(--muted)}
+[data-theme=neon] .lcars-cap strong{display:block;font-size:1.4rem;color:var(--text)}
+[data-theme=neon] #left-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+[data-theme=neon] #left-links button{min-width:0;min-height:76px;padding:8px 4px;font-size:.73rem;border:0;border-radius:18px;background:linear-gradient(145deg,color-mix(in srgb,var(--primary) 36%,var(--card)),var(--card));overflow-wrap:anywhere}
+[data-theme=neon] #left-links button::before{content:attr(data-nav-icon);display:block;font-size:1.6rem;line-height:1.6}
+[data-theme=neon] #left-links button[aria-current=page]{box-shadow:inset 0 0 0 2px var(--accent)}
+[data-theme=neon] .lcars-side-label{font-size:.8rem;color:var(--muted)}
+[data-theme=neon] .lcars-side-fill{display:none}
+[data-theme=neon] .neon-welcome{display:block;padding:18px 22px 10px}
+[data-theme=neon] .neon-today{font-size:1.1rem;font-weight:600;color:var(--muted)}
+[data-theme=neon] #neon-clock{display:block;font-size:clamp(3rem,7vw,6rem);font-weight:250;line-height:1.1;letter-spacing:-.08em}
+[data-theme=neon] .page-head{padding:12px 22px 4px}
+[data-theme=neon] #dashboard-actions{justify-content:flex-start}
+[data-theme=neon] .page-head h2{font-size:1.9rem;font-weight:650;letter-spacing:-.06em}
+[data-theme=neon] #dashboard{margin-top:8px}
+@media(max-width:850px){[data-theme=pixel] .workspace{grid-template-columns:120px minmax(0,1fr)}[data-theme=neon] .workspace{display:flex;flex-direction:column-reverse;gap:14px}[data-theme=neon] .workspace-content,[data-theme=neon] .lcars-sidebar{width:100%}[data-theme=neon] #left-links{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}}
+@media(max-width:600px){[data-theme=pixel] .workspace{display:block}[data-theme=pixel] .lcars-sidebar{margin-bottom:14px}[data-theme=pixel] #left-links{grid-template-columns:repeat(2,minmax(0,1fr))}[data-theme=pixel] main{padding:8px}[data-theme=neon] main{padding:8px}[data-theme=neon] .masthead nav{bottom:8px}[data-theme=neon] .page-head{padding:8px}}

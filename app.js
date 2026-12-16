@@ -119,7 +119,7 @@
   $("lcars-transition-speed").addEventListener("input",e=>{state.lcarsTransitionSpeed=bounded(Number(e.target.value),50,25,200);applyAppearance();save()});
   $("lcars-speed").addEventListener("input",e=>{state.lcarsSpeed=bounded(Number(e.target.value),50,25,200);applyAppearance();save()});
   $("lcars-motion").addEventListener("change",e=>{state.lcarsMotion=e.target.checked;applyAppearance();save();if(state.lcarsMotion)animateLcars()});
-  $("theme").addEventListener("change",e=>{state.theme=e.target.value;applyAppearance();save()});
+  $("theme").addEventListener("change",e=>{captureLayout();state.theme=e.target.value;applyAppearance();if(page==="dashboard")renderDashboard();else renderService();save()});
   $("palette").addEventListener("change",e=>{state.appearances[state.theme]={palette:e.target.value,colors:{}};applyAppearance();save()});
   $("reset-colours").addEventListener("click",()=>{delete state.appearances[state.theme];applyAppearance();save()});
   $("settings").addEventListener("click",()=>{refreshWorkspaceSettings();$("settings-dialog").showModal();setStatus("")});
@@ -165,7 +165,7 @@
       }catch(err){options.replaceChildren(el("p",err.message,"muted"))}finally{search.disabled=false}});
     const refresh=el("button","Refresh");refresh.classList.add("card-config");refresh.type="button";refresh.addEventListener("click",()=>update(true));body.append(refresh);const source=el("a","Weather data: Open-Meteo");source.href="https://open-meteo.com/";source.target="_blank";source.rel="noopener noreferrer";const attribution=el("p");attribution.append(source);body.append(attribution);update();
   }
-  function updateClocks(){const now=new Date(),zone=Intl.DateTimeFormat().resolvedOptions().timeZone||"Local";$("lcars-time").textContent=new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit",hour12:false}).format(now);$("lcars-date").textContent=new Intl.DateTimeFormat("en-GB",{dateStyle:"full"}).format(now);$("lcars-zone").textContent=zone.split("/").pop().replaceAll("_"," ");$("lcars-timezone").textContent=zone.replaceAll("_"," ");document.querySelectorAll("[data-clock-zone]").forEach(t=>{const z=t.dataset.clockZone,now=new Date();t.querySelector(".metric").textContent=new Intl.DateTimeFormat("en-GB",{timeZone:z,hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(now);t.querySelector(".clock-date").textContent=new Intl.DateTimeFormat("en-GB",{timeZone:z,dateStyle:"full"}).format(now)})}
+  function updateClocks(){const now=new Date();$("neon-clock").textContent=now.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});$("neon-today").textContent=now.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||"Local";$("lcars-time").textContent=new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit",hour12:false}).format(now);$("lcars-date").textContent=new Intl.DateTimeFormat("en-GB",{dateStyle:"full"}).format(now);$("lcars-zone").textContent=zone.split("/").pop().replaceAll("_"," ");$("lcars-timezone").textContent=zone.replaceAll("_"," ");document.querySelectorAll("[data-clock-zone]").forEach(t=>{const z=t.dataset.clockZone,now=new Date();t.querySelector(".metric").textContent=new Intl.DateTimeFormat("en-GB",{timeZone:z,hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(now);t.querySelector(".clock-date").textContent=new Intl.DateTimeFormat("en-GB",{timeZone:z,dateStyle:"full"}).format(now)})}
   function renderClock(body,c,onChange){
     const t=el("div");t.dataset.clockZone=c.zone;t.append(el("div","--:--:--","metric"),el("div","","clock-date"),el("p",c.zone,"muted"));body.append(t);
     const l=el("label","Time zone (IANA)"),i=el("input",undefined,"weather-input");i.value=c.zone;i.required=true;const f=el("form",undefined,"card-config");l.append(i);const b=el("button","Set time zone");b.type="submit";const s=el("p","","muted");f.append(l,b,s);body.append(f);
@@ -403,7 +403,7 @@
       host.replaceChildren();
       for(const entry of state.navigation[key]){
         if(!validTarget(entry.target))continue;
-        const b=el("button",entry.label||targetName(entry.target));b.type="button";b.dataset.page=entry.target;host.append(b);
+        const b=el("button",entry.label||targetName(entry.target));b.type="button";b.dataset.page=entry.target;b.dataset.navIcon=modules[entry.target]?.icon||"▦";host.append(b);
       }
     }
     document.querySelectorAll("[data-page]").forEach(b=>b.setAttribute("aria-current",currentTarget(b.dataset.page)?"page":"false"));
