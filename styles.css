@@ -206,3 +206,17 @@
 [data-theme=lcars][data-lcars-motion=off] *,[data-theme=lcars][data-lcars-motion=off] *::before,[data-theme=lcars][data-lcars-motion=off] *::after{animation:none!important;transition:none!important}
 [data-theme=lcars] .lcars-sequence i{min-height:24px}
 [data-theme=lcars] .lcars-sequence i:nth-child(n),[data-theme=lcars] .rail i:nth-child(2){transition:background-color .28s ease-in-out}
+
+/* 0.1.8 — calm, continuous LCARS motion now that animations are enabled. */
+[data-theme=lcars] .lcars-meter i:nth-child(1){animation-duration:1.35s}
+[data-theme=lcars] .lcars-meter i:nth-child(2){animation-duration:1.85s}
+[data-theme=lcars] .lcars-meter i:nth-child(3){animation-duration:1.55s}
+[data-theme=lcars] .lcars-meter i:nth-child(4){animation-duration:2.1s}
+[data-theme=lcars] .lcars-meter i:nth-child(5){animation-duration:1.7s}
+[data-theme=lcars] .lcars-meter i:nth-child(6){animation-duration:1.4s}
+[data-theme=lcars] .lcars-meter i:nth-child(7){animation-duration:1.95s}
+[data-theme=lcars] .lcars-meter i:nth-child(8){animation-duration:1.6s}
+[data-theme=lcars] .rail b{animation-duration:4.2s,2.4s}
+[data-theme=lcars] .card-track i{animation-duration:4.5s,2.6s}
+[data-theme=lcars] .lcars-sequence i:nth-child(n),[data-theme=lcars] .rail i:nth-child(2){transition:background-color .55s ease-in-out}
+[data-theme=lcars] .rail b,[data-theme=lcars] .card-track i{transition:background-color .45s ease-in-out}
