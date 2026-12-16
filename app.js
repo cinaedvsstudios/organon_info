@@ -14,7 +14,9 @@
   const modules={
     clock:{name:"Clock",icon:"🕒",pixel:"◷",description:"Time and date in a selected time zone."},
     weather:{name:"Weather",icon:"🌤️",pixel:"☀",description:"Current conditions and forecast from Open-Meteo."},
-    transport:{name:"Transport",icon:"🚆",pixel:"▦",description:"Berlin/Brandenburg departures, with the full Organon Transit tool available separately."}
+    transport:{name:"Transport",icon:"🚆",pixel:"▦",description:"Berlin/Brandenburg departures, with the full Organon Transit tool available separately."},
+    currency:{name:"Currency",icon:"💱",pixel:"$",description:"Reference exchange rates and currency conversion."},
+    holidays:{name:"Public holidays",icon:"📅",pixel:"▤",description:"Upcoming national and regional public holidays."}
   };
   const cardDesigns={classic:"Classic",technical:"Technical",instrument:"Instrument",minimal:"Minimal"};
   const own=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
@@ -22,10 +24,15 @@
   const bounded=(v,d,min,max)=>Number.isInteger(v)?Math.min(max,Math.max(min,v)):d;
   const uid=()=>globalThis.crypto?.randomUUID?.()||"card-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10);
   const validZone=z=>{try{new Intl.DateTimeFormat("en",{timeZone:z});return typeof z==="string"&&z.length<=100}catch{return false}};
-  const defaultConfig=type=>type==="clock"?{zone:"Europe/Berlin"}:type==="weather"?{name:"Berlin, Germany",lat:52.52,lon:13.405}:{id:"",name:""};
-  const freshCard=(type,x=0,y=0)=>({id:uid(),type,design:"classic",x,y,w:4,h:type==="weather"?4:3,config:defaultConfig(type)});
+  const defaultConfig=type=>type==="currency"?{base:"EUR",quote:"USD",amount:1}:type==="holidays"?{country:"DE",region:"DE-BE"}:type==="clock"?{zone:"Europe/Berlin"}:type==="weather"?{name:"Berlin, Germany",lat:52.52,lon:13.405}:{id:"",name:""};
+  const freshCard=(type,x=0,y=0)=>({id:uid(),type,design:"classic",x,y,w:4,h:["weather","holidays"].includes(type)?4:3,config:defaultConfig(type)});
   const defaults=()=>({version:1,theme:"organon",lcarsMotion:true,lcarsSpeed:50,lcarsTransitionSpeed:50,appearances:{},cards:[freshCard("clock",0,0),freshCard("weather",4,0),freshCard("transport",8,0)]});
+  const countryCode=v=>typeof v==="string"&&/^[A-Z]{2}$/.test(v);
+  const currencyCode=v=>typeof v==="string"&&/^[A-Z]{3}$/.test(v);
+  const regionCode=(v,country)=>typeof v==="string"&&(v===""||(/^[A-Z]{2}-[A-Z0-9]{1,3}$/.test(v)&&v.startsWith(country+"-")));
   function cleanConfig(type,c){
+    if(type==="currency"&&currencyCode(c?.base)&&currencyCode(c?.quote)&&Number.isFinite(c.amount)&&c.amount>=0&&Number.isFinite(c.amount*1000000))return {base:c.base,quote:c.quote,amount:c.amount};
+    if(type==="holidays"&&countryCode(c?.country)&&regionCode(c?.region,c.country))return {country:c.country,region:c.region};
     if(type==="clock")return {zone:validZone(c?.zone)?c.zone:"Europe/Berlin"};
     if(type==="weather"&&typeof c?.name==="string"&&c.name.trim()&&c.name.length<=150&&Number.isFinite(c.lat)&&Math.abs(c.lat)<=90&&Number.isFinite(c.lon)&&Math.abs(c.lon)<=180)return {name:c.name,lat:c.lat,lon:c.lon};
     if(type==="transport"&&typeof c?.id==="string"&&c.id.length<=100&&typeof c?.name==="string"&&c.name.length<=150)return {id:c.id,name:c.name};
@@ -49,7 +56,7 @@
   }
   let state=defaults(), editing=false, page="dashboard", grid=null, rebuilding=false;
   try{const saved=localStorage.getItem(STORE);if(saved)state=validate(JSON.parse(saved))}catch(e){$("notice").textContent="Saved settings could not be loaded. Using defaults."}
-  const serviceConfigs={clock:defaultConfig("clock"),weather:defaultConfig("weather"),transport:defaultConfig("transport")};
+  const serviceConfigs=Object.fromEntries(Object.keys(modules).map(type=>[type,defaultConfig(type)]));
   const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(state));return true}catch{$("notice").textContent="Browser storage unavailable. Export settings to keep your setup.";return false}};
   const setStatus=(s)=>{$("settings-status").textContent=s};
   function activeAppearance(){return state.appearances[state.theme]||{palette:"default",colors:{}}}
@@ -204,7 +211,94 @@
     if(c.id){const b=el("button","Refresh departures", "card-config");b.type="button";b.addEventListener("click",()=>refresh(true));body.append(b);refresh()}
     const a=el("a","Open full Organon Transit tool ↗");a.href="https://cinaedvsstudios.github.io/Organon/tools/transit/";a.target="_blank";a.rel="noopener noreferrer";const p=el("p");p.append(a);body.append(p);
   }
-  function content(card,c,onChange){const body=card.querySelector(".card-body");body.replaceChildren();if(c.type==="clock")renderClock(body,c.config,onChange);else if(c.type==="weather")renderWeather(body,c.config,onChange);else renderTransport(body,c.config,onChange)}
+
+  // Public reference data. Cache successful requests only; coalesce matching requests.
+  const referenceCache=new Map(),referencePending=new Map();
+  async function referenceData(url,maxAge,check,force=false){
+    const previous=referenceCache.get(url);
+    if(!force&&previous&&Date.now()-previous.at<maxAge)return previous.data;
+    if(referencePending.has(url))return referencePending.get(url);
+    const task=(async()=>{
+      const response=await fetch(url,{signal:AbortSignal.timeout(15000)});
+      if(!response.ok)throw Error("HTTP "+response.status);
+      const data=await response.json();
+      if(!check(data))throw Error("Unexpected data format");
+      referenceCache.set(url,{data,at:Date.now()});return data;
+    })().finally(()=>referencePending.delete(url));
+    referencePending.set(url,task);return task;
+  }
+  function labelledInput(form,label,value,options={}){
+    const l=el("label",label),i=el("input",undefined,"weather-input");
+    Object.assign(i,{value:String(value),...options});l.append(i);form.append(l);return i;
+  }
+  function providerLink(body,label,url){
+    const p=el("p",undefined,"muted"),a=el("a",label);a.href=url;a.target="_blank";a.rel="noopener noreferrer";p.append(a);body.append(p);
+  }
+  function dateKey(now){return now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0")}
+  function dateLabel(date){return new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeZone:"UTC"}).format(new Date(date+"T00:00:00Z"))}
+  function renderCurrency(body,c,onChange){
+    const form=el("form",undefined,"card-config");
+    const amount=labelledInput(form,"Amount",c.amount,{type:"number",min:"0",step:"any",required:true});
+    const from=labelledInput(form,"From currency (ISO code)",c.base,{maxLength:3,required:true});
+    const to=labelledInput(form,"To currency (ISO code)",c.quote,{maxLength:3,required:true});
+    const submit=el("button","Convert");submit.type="submit";form.append(submit);
+    const summary=el("div",undefined,"module-summary"),metric=el("div","—","metric"),detail=el("p",c.amount+" "+c.base+" → "+c.quote,"muted");
+    summary.append(metric,detail);
+    const status=el("p","Loading reference rate…","muted");status.setAttribute("role","status");
+    const refresh=el("button","Refresh rate","card-config");refresh.type="button";
+    body.append(summary,status,form,refresh);
+    providerLink(body,"Exchange rates: Frankfurter","https://frankfurter.dev/");
+    const update=async(force=false)=>{
+      status.textContent="Loading reference rate…";refresh.disabled=true;
+      try{
+        let rate=1,date="";
+        if(c.base!==c.quote){
+          const d=await referenceData("https://api.frankfurter.dev/v2/rate/"+c.base.toLowerCase()+"/"+c.quote.toLowerCase(),3600000,d=>Number.isFinite(d?.rate)&&d.rate>0,force);
+          rate=d.rate;date=typeof d.date==="string"?d.date:"";
+        }
+        if(!summary.isConnected)return;
+        const result=c.amount*rate;
+        metric.textContent=new Intl.NumberFormat("en-GB",{style:"currency",currency:c.quote,maximumFractionDigits:2}).format(result);
+        detail.textContent=c.amount.toLocaleString("en-GB")+" "+c.base+" · 1 "+c.base+" = "+new Intl.NumberFormat("en-GB",{maximumSignificantDigits:7}).format(rate)+" "+c.quote;
+        status.textContent=date?"Reference rate · "+date:"Same-currency conversion";
+      }catch(err){status.textContent="Rate unavailable: "+err.message+(metric.textContent!=="—"?" · Previous value shown.":"")}
+      finally{refresh.disabled=false}
+    };
+    form.addEventListener("submit",e=>{e.preventDefault();const base=from.value.trim().toUpperCase(),quote=to.value.trim().toUpperCase(),n=Number(amount.value);
+      if(!currencyCode(base)||!currencyCode(quote)||!Number.isFinite(n)||n<0||!Number.isFinite(n*1000000)){status.textContent="Enter a valid amount and three-letter currency codes.";return}
+      onChange({base,quote,amount:n});
+    });
+    refresh.addEventListener("click",()=>update(true));update();
+  }
+  function renderHolidays(body,c,onChange){
+    const form=el("form",undefined,"card-config");
+    const country=labelledInput(form,"Country (ISO two-letter code)",c.country,{maxLength:2,required:true});
+    const region=labelledInput(form,"Region (e.g. DE-BE; blank = nationwide)",c.region,{maxLength:6});
+    const submit=el("button","Set location");submit.type="submit";form.append(submit);
+    const heading=el("p",c.region||c.country,"card-location muted"),summary=el("div",undefined,"module-summary"),metric=el("div","—","metric"),detail=el("p","Next public holiday","muted");
+    summary.append(metric,detail);const list=el("div",undefined,"reference-list"),status=el("p","Loading public holidays…","muted");
+    status.setAttribute("role","status");const refresh=el("button","Refresh holidays","card-config");refresh.type="button";
+    body.append(heading,summary,list,status,form,refresh);providerLink(body,"Holiday data: Nager.Date","https://nagerholidays.com/");
+    const update=async(force=false)=>{
+      status.textContent="Loading public holidays…";refresh.disabled=true;
+      try{
+        const now=new Date(),today=dateKey(now),year=now.getFullYear();
+        const results=await Promise.all([year,year+1].map(y=>referenceData("https://nagerholidays.com/api/v4/Holidays/"+c.country+"/"+y,86400000,Array.isArray,force)));
+        if(!summary.isConnected)return;
+        const rows=results.flat().filter(h=>typeof h.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(h.date)&&h.date>=today&&typeof h.name==="string"&&Array.isArray(h.holidayTypes)&&h.holidayTypes.includes("Public")&&(h.nationalHoliday===true||(c.region&&Array.isArray(h.subdivisionCodes)&&h.subdivisionCodes.includes(c.region)))).sort((a,b)=>a.date.localeCompare(b.date));
+        list.replaceChildren();metric.textContent=rows.length?dateLabel(rows[0].date):"—";detail.textContent=rows.length?rows[0].name:"No upcoming public holidays returned.";
+        const limit=body.closest(".service-card")?rows.length:6;
+        for(const h of rows.slice(0,limit)){const row=el("div",undefined,"reference-row");row.append(el("strong",dateLabel(h.date)),el("span",h.name));list.append(row)}
+        status.textContent=c.region?"Nationwide + "+c.region:"Nationwide only";
+      }catch(err){status.textContent="Holidays unavailable: "+err.message+(list.children.length?" · Previous results shown.":"")}
+      finally{refresh.disabled=false}
+    };
+    form.addEventListener("submit",e=>{e.preventDefault();const cc=country.value.trim().toUpperCase(),rr=region.value.trim().toUpperCase();
+      if(!countryCode(cc)||!regionCode(rr,cc)){status.textContent="Enter a two-letter country and matching region code.";return}onChange({country:cc,region:rr})});
+    refresh.addEventListener("click",()=>update(true));update();
+  }
+
+  function content(card,c,onChange){const body=card.querySelector(".card-body");body.replaceChildren();if(c.type==="clock")renderClock(body,c.config,onChange);else if(c.type==="weather")renderWeather(body,c.config,onChange);else if(c.type==="transport")renderTransport(body,c.config,onChange);else if(c.type==="currency")renderCurrency(body,c.config,onChange);else if(c.type==="holidays")renderHolidays(body,c.config,onChange)}
   function makeCard(c,service=false){
     const card=$("card-template").content.firstElementChild.cloneNode(true),m=modules[c.type];card.dataset.type=c.type;card.dataset.design=own(cardDesigns,c.design)?c.design:"classic";card.querySelector("h3").textContent=m.name;card.querySelector(".card-icon").textContent=state.theme==="pixel"?m.pixel:m.icon;
     const designSelect=card.querySelector(".card-design-select");
