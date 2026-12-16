@@ -69,7 +69,7 @@ define("alarm","Alarm","⏰","Local alarm while Organon Info is open.",()=>({tit
 });
 function tick(state,serviceConfigs,save){
  for(const [node,fn] of live){if(!node.isConnected)live.delete(node);else try{fn()}catch{}}
- const alarmConfigs=[...state.overviews.flatMap(o=>o.cards.filter(c=>c.type==="alarm").map(c=>c.config)),serviceConfigs.alarm].filter(Boolean);
+ const alarmConfigs=[...state.overviews.flatMap(o=>[...o.cards,...(o.featured?[o.featured]:[])].filter(c=>c.type==="alarm").map(c=>c.config)),serviceConfigs.alarm].filter(Boolean);
  let changed=false;for(const c of alarmConfigs)if(c.armed&&safeTime(c.target)&&Date.parse(c.target)<=Date.now()){c.armed=false;changed=true;beep();const notice=document.getElementById("notice");if(notice)notice.textContent="Alarm: "+c.title;}
  if(changed)save();
 }
