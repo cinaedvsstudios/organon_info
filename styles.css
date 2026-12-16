@@ -247,3 +247,20 @@
 [data-theme=lcars] .pulse-dot{animation-duration:calc(2.7s * var(--lcars-duration))}
 [data-theme=lcars] .lcars-sequence i:nth-child(n),[data-theme=lcars] .rail i:nth-child(2){transition-duration:calc(.55s * var(--lcars-duration))}
 [data-theme=lcars] .rail b,[data-theme=lcars] .card-track i{transition-duration:calc(.45s * var(--lcars-duration))}
+
+/* 0.1.11 — cyan button hover, including selected navigation and card controls. */
+[data-theme=lcars] button{
+  transition:background-color .28s ease-in-out,color .28s ease-in-out,border-color .28s ease-in-out;
+}
+@media(hover:hover){
+  [data-theme=lcars] body button:not(:disabled):hover,
+  [data-theme=lcars] #dashboard-actions #add-card:not(:disabled):hover,
+  [data-theme=lcars] #dashboard .card-config-toggle:not(:disabled):hover{
+    background-color:var(--accent);color:var(--bg);border-color:var(--accent);
+  }
+}
+[data-theme=lcars] body button:not(:disabled):focus-visible,
+[data-theme=lcars] #dashboard-actions #add-card:not(:disabled):focus-visible,
+[data-theme=lcars] #dashboard .card-config-toggle:not(:disabled):focus-visible{
+  background-color:var(--accent);color:var(--bg);border-color:var(--accent);
+}
