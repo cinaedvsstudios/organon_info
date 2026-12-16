@@ -334,3 +334,14 @@
 [data-theme=pixel] .card[data-design=instrument] .module-summary,[data-theme=pixel] .card[data-design=instrument] .reference-row{border-radius:0}
 [data-theme=lcars] nav button{min-width:0;padding-inline:12px}
 @media(min-width:601px) and (max-width:1100px){[data-theme=lcars] .masthead nav{flex-wrap:wrap;justify-content:flex-end}}
+
+/* 0.1.15 — editable navigation and saved overviews. */
+.navigation-links{display:contents}
+[data-theme=lcars] .masthead nav #top-links button{border-radius:0}
+[data-theme=lcars] .masthead nav #settings{border-radius:0 24px 24px 0}
+.overview-picker-label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.85rem}
+.overview-picker-label select{max-width:180px;padding:5px 8px;min-height:34px}
+.nav-edit-row,.overview-edit-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:7px 0}
+.nav-edit-row input,.nav-edit-row select,.overview-edit-row input{min-width:0;flex:1 1 120px;padding:6px;font-size:.85rem}
+.nav-edit-row button,.overview-edit-row button{min-height:34px;padding:4px 8px;font-size:.8rem}
+.nav-editor-title{margin-top:16px}

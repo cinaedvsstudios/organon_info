@@ -26,7 +26,9 @@
   const validZone=z=>{try{new Intl.DateTimeFormat("en",{timeZone:z});return typeof z==="string"&&z.length<=100}catch{return false}};
   const defaultConfig=type=>type==="currency"?{base:"EUR",quote:"USD",amount:1}:type==="holidays"?{country:"DE",region:"DE-BE"}:type==="clock"?{zone:"Europe/Berlin"}:type==="weather"?{name:"Berlin, Germany",lat:52.52,lon:13.405}:{id:"",name:""};
   const freshCard=(type,x=0,y=0)=>({id:uid(),type,design:"classic",x,y,w:4,h:["weather","holidays"].includes(type)?4:3,config:defaultConfig(type)});
-  const defaults=()=>({version:1,theme:"organon",lcarsMotion:true,lcarsSpeed:50,lcarsTransitionSpeed:50,appearances:{},cards:[freshCard("clock",0,0),freshCard("weather",4,0),freshCard("transport",8,0)]});
+  const defaultNavigation=()=>({top:["clock","weather","transport","currency","holidays"].map(target=>({target,label:""})),left:[{target:"dashboard",label:"Overview"},...["clock","weather","transport","currency","holidays"].map(target=>({target,label:""}))]});
+  function attachCards(s){Object.defineProperty(s,"cards",{configurable:true,enumerable:false,get(){return (s.overviews.find(o=>o.id===s.activeOverview)||s.overviews[0]).cards},set(cards){(s.overviews.find(o=>o.id===s.activeOverview)||s.overviews[0]).cards=cards}});return s}
+  const defaults=()=>attachCards({version:1,theme:"organon",lcarsMotion:true,lcarsSpeed:50,lcarsTransitionSpeed:50,appearances:{},activeOverview:"overview-1",navigation:defaultNavigation(),overviews:[{id:"overview-1",name:"Overview 1",cards:[freshCard("clock",0,0),freshCard("weather",4,0),freshCard("transport",8,0)]}]});
   const countryCode=v=>typeof v==="string"&&/^[A-Z]{2}$/.test(v);
   const currencyCode=v=>typeof v==="string"&&/^[A-Z]{3}$/.test(v);
   const regionCode=(v,country)=>typeof v==="string"&&(v===""||(/^[A-Z]{2}-[A-Z0-9]{1,3}$/.test(v)&&v.startsWith(country+"-")));
@@ -39,20 +41,30 @@
     return defaultConfig(type);
   }
   function validate(raw){
-    if(!raw||raw.version!==1||!Array.isArray(raw.cards)||!own(themes,raw.theme))throw Error("Unsupported or invalid Organon Info settings file.");
-    const result={version:1,theme:raw.theme,lcarsMotion:raw.lcarsMotion!==false,lcarsSpeed:bounded(raw.lcarsSpeed,50,25,200),lcarsTransitionSpeed:bounded(raw.lcarsTransitionSpeed,bounded(raw.lcarsSpeed,50,25,200),25,200),appearances:{},cards:[]}, ids=new Set();
+    if(!raw||raw.version!==1||(!Array.isArray(raw.cards)&&!Array.isArray(raw.overviews))||!own(themes,raw.theme))throw Error("Unsupported or invalid Organon Info settings file.");
+    const result={version:1,theme:raw.theme,lcarsMotion:raw.lcarsMotion!==false,lcarsSpeed:bounded(raw.lcarsSpeed,50,25,200),lcarsTransitionSpeed:bounded(raw.lcarsTransitionSpeed,bounded(raw.lcarsSpeed,50,25,200),25,200),appearances:{},overviews:[],navigation:defaultNavigation(),activeOverview:""}, ids=new Set();
     for(const [key,a] of Object.entries(raw.appearances||{})){
       if(!own(themes,key)||!a||typeof a!=="object")continue;
       const colors={};for(const role of Object.keys(labels))if(hex(a.colors?.[role]))colors[role]=a.colors[role];
       result.appearances[key]={palette:palettes.some(p=>p.id===a.palette)?a.palette:"default",colors};
     }
-    for(const c of raw.cards){
+    function readCards(cards){const clean=[];
+    for(const c of cards){
       if(!c||!own(modules,c.type))throw Error("Unknown card type.");
       let id=typeof c.id==="string"&&/^[a-zA-Z0-9_-]{1,80}$/.test(c.id)&&!ids.has(c.id)?c.id:uid();ids.add(id);
       const w=bounded(c.w,4,2,12),h=bounded(c.h,3,2,12);
-      result.cards.push({id,type:c.type,design:own(cardDesigns,c.design)?c.design:"classic",x:bounded(c.x,0,0,12-w),y:bounded(c.y,0,0,10000),w,h,config:cleanConfig(c.type,c.config)});
+      clean.push({id,type:c.type,design:own(cardDesigns,c.design)?c.design:"classic",x:bounded(c.x,0,0,12-w),y:bounded(c.y,0,0,10000),w,h,config:cleanConfig(c.type,c.config)});
     }
-    return result;
+    return clean;}
+    const overviews=Array.isArray(raw.overviews)&&raw.overviews.length?raw.overviews:[{id:"overview-1",name:"Overview 1",cards:raw.cards||[]}];
+    const overviewIds=new Set();
+    for(const o of overviews){if(!o||!Array.isArray(o.cards))throw Error("Invalid overview.");
+      const id=typeof o.id==="string"&&/^[a-zA-Z0-9_-]{1,80}$/.test(o.id)&&!overviewIds.has(o.id)?o.id:uid();overviewIds.add(id);
+      result.overviews.push({id,name:typeof o.name==="string"&&o.name.trim()?o.name.trim().slice(0,60):"Overview "+(result.overviews.length+1),cards:readCards(o.cards)});
+    }
+    result.activeOverview=overviewIds.has(raw.activeOverview)?raw.activeOverview:result.overviews[0].id;
+    for(const key of ["top","left"]){if(Array.isArray(raw.navigation?.[key]))result.navigation[key]=raw.navigation[key].filter(n=>n&&typeof n.target==="string"&&(n.target==="dashboard"||own(modules,n.target)||n.target.startsWith("overview:")&&overviewIds.has(n.target.slice(9)))).map(n=>({target:n.target,label:typeof n.label==="string"?n.label.slice(0,50):""}));}
+    return attachCards(result);
   }
   let state=defaults(), editing=false, page="dashboard", grid=null, rebuilding=false;
   try{const saved=localStorage.getItem(STORE);if(saved)state=validate(JSON.parse(saved))}catch(e){$("notice").textContent="Saved settings could not be loaded. Using defaults."}
@@ -109,14 +121,14 @@
   $("theme").addEventListener("change",e=>{state.theme=e.target.value;applyAppearance();save()});
   $("palette").addEventListener("change",e=>{state.appearances[state.theme]={palette:e.target.value,colors:{}};applyAppearance();save()});
   $("reset-colours").addEventListener("click",()=>{delete state.appearances[state.theme];applyAppearance();save()});
-  $("settings").addEventListener("click",()=>{$("settings-dialog").showModal();setStatus("")});
+  $("settings").addEventListener("click",()=>{refreshWorkspaceSettings();$("settings-dialog").showModal();setStatus("")});
   $("export-settings").addEventListener("click",()=>{
     captureLayout();const blob=new Blob([JSON.stringify(state,null,2)+"\n"],{type:"application/json"}),url=URL.createObjectURL(blob),a=el("a");a.href=url;a.download="organon-info-settings.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setStatus("Settings exported.");
   });
   $("import-settings").addEventListener("click",()=>$("import-file").click());
   $("import-file").addEventListener("change",async e=>{
     const f=e.target.files[0];if(!f)return;
-    try{if(f.size>2e6)throw Error("Settings file is too large.");const next=validate(JSON.parse(await f.text()));state=next;applyAppearance();renderDashboard();save();if(page!=="dashboard")renderService();setStatus("Settings restored.")}
+    try{if(f.size>2e6)throw Error("Settings file is too large.");const next=validate(JSON.parse(await f.text()));state=next;applyAppearance();page="dashboard";dashboard.hidden=false;$("dashboard-actions").hidden=false;$("service-page").hidden=true;$("service-page").replaceChildren();renderDashboard();renderNavigation();refreshWorkspaceSettings();updateDashboardHeading();save();setStatus("Settings restored.")}
     catch(err){setStatus(err.message||"Unable to import settings.")}finally{e.target.value=""}
   });
   const weatherCache=new Map(), pendingWeather=new Map(), weatherTTL=10*60*1000;
@@ -338,9 +350,87 @@
     for(const mount of mounts)mount();rebuilding=false;updateClocks();
   }
   function renderService(){const area=$("service-page");area.replaceChildren();const c={id:"service-"+page,type:page,config:serviceConfigs[page]};const {card,mount}=makeCard(c,true);card.classList.add("service-card");area.append(card);mount();updateClocks()}
+
+  function activeOverview(){return state.overviews.find(o=>o.id===state.activeOverview)||state.overviews[0]}
+  function overviewTarget(id){return "overview:"+id}
+  function targetOverview(target){return target.startsWith("overview:")?state.overviews.find(o=>overviewTarget(o.id)===target):null}
+  function validTarget(target){return target==="dashboard"||own(modules,target)||!!targetOverview(target)}
+  function targetName(target){return target==="dashboard"?"Dashboard":targetOverview(target)?.name||modules[target]?.name||target}
+  function currentTarget(target){return target==="dashboard"?page==="dashboard":targetOverview(target)?page==="dashboard"&&overviewTarget(state.activeOverview)===target:page===target}
+  function renderNavigation(){
+    for(const [key,host] of [["top",$("top-links")],["left",$("left-links")]]){
+      host.replaceChildren();
+      for(const entry of state.navigation[key]){
+        if(!validTarget(entry.target))continue;
+        const b=el("button",entry.label||targetName(entry.target));b.type="button";b.dataset.page=entry.target;host.append(b);
+      }
+    }
+    document.querySelectorAll("[data-page]").forEach(b=>b.setAttribute("aria-current",currentTarget(b.dataset.page)?"page":"false"));
+  }
+  function updateOverviewPicker(){
+    const select=$("overview-picker");select.replaceChildren();
+    for(const o of state.overviews)select.append(new Option(o.name,o.id));
+    select.value=state.activeOverview;
+  }
+  function updateDashboardHeading(){
+    $("page-title").textContent=page==="dashboard"?activeOverview().name:modules[page].name;
+    $("lcars-side-page").textContent="01 / "+(page==="dashboard"?activeOverview().name:modules[page].name);
+    $("page-subtitle").textContent=page==="dashboard"?"Your information, at a glance.":modules[page].description;
+  }
+  function targetOptions(select,current){
+    select.append(new Option("Active dashboard","dashboard"));
+    for(const o of state.overviews)select.append(new Option("Overview · "+o.name,overviewTarget(o.id)));
+    for(const [key,m] of Object.entries(modules))select.append(new Option(m.name,key));
+    select.value=current;
+  }
+  function button(label,fn){const b=el("button",label);b.type="button";b.addEventListener("click",fn);return b}
+  function renderNavigationEditor(){
+    for(const key of ["top","left"]){
+      const host=$(key+"-nav-editor");host.replaceChildren();
+      state.navigation[key].forEach((entry,index)=>{
+        const row=el("div",undefined,"nav-edit-row"),label=el("input"),target=el("select");
+        label.value=entry.label;label.placeholder="Automatic label";label.maxLength=50;label.setAttribute("aria-label",key+" button "+(index+1)+" label");
+        targetOptions(target,entry.target);target.setAttribute("aria-label",key+" button "+(index+1)+" destination");
+        label.addEventListener("change",()=>{entry.label=label.value.trim();renderNavigation();save()});
+        target.addEventListener("change",()=>{entry.target=target.value;renderNavigation();save()});
+        const move=delta=>{const a=state.navigation[key],j=index+delta;if(j<0||j>=a.length)return;[a[index],a[j]]=[a[j],a[index]];save();renderNavigation();renderNavigationEditor()};
+        const up=button("↑",()=>move(-1)),down=button("↓",()=>move(1)),remove=button("×",()=>{state.navigation[key].splice(index,1);save();renderNavigation();renderNavigationEditor()});
+        up.disabled=index===0;down.disabled=index===state.navigation[key].length-1;up.setAttribute("aria-label","Move earlier");down.setAttribute("aria-label","Move later");remove.setAttribute("aria-label","Remove navigation button");
+        row.append(label,target,up,down,remove);host.append(row);
+      });
+    }
+  }
+  function renderOverviewEditor(){
+    const host=$("overview-editor");host.replaceChildren();
+    for(const o of state.overviews){
+      const row=el("div",undefined,"overview-edit-row"),name=el("input");name.value=o.name;name.maxLength=60;name.setAttribute("aria-label","Overview name");
+      name.addEventListener("change",()=>{o.name=name.value.trim()||"Overview";name.value=o.name;save();renderNavigation();updateOverviewPicker();updateDashboardHeading();renderNavigationEditor()});
+      const open=button(o.id===state.activeOverview?"Active":"Open",()=>{$("settings-dialog").close();navigate(overviewTarget(o.id))});
+      const duplicate=button("Duplicate",()=>{captureLayout();const copy={id:uid(),name:o.name+" copy",cards:JSON.parse(JSON.stringify(o.cards)).map(c=>({...c,id:uid()}))};state.overviews.push(copy);save();renderOverviewEditor();renderNavigationEditor();updateOverviewPicker()});
+      const remove=button("Remove",()=>{
+        if(state.overviews.length===1)return;
+        if(!confirm("Remove "+o.name+" and its cards?"))return;
+        captureLayout();const wasActive=o.id===state.activeOverview;
+        state.overviews=state.overviews.filter(x=>x.id!==o.id);
+        for(const key of ["top","left"])state.navigation[key]=state.navigation[key].filter(n=>n.target!==overviewTarget(o.id));
+        if(wasActive){state.activeOverview=state.overviews[0].id;if(page==="dashboard")renderDashboard()}
+        save();renderOverviewEditor();renderNavigationEditor();renderNavigation();updateOverviewPicker();updateDashboardHeading();
+      });
+      remove.disabled=state.overviews.length===1;row.append(name,open,duplicate,remove);host.append(row);
+    }
+  }
+  function refreshWorkspaceSettings(){renderOverviewEditor();renderNavigationEditor();updateOverviewPicker()}
+  $("new-overview").addEventListener("click",()=>{const o={id:uid(),name:"Overview "+(state.overviews.length+1),cards:[]};state.overviews.push(o);save();refreshWorkspaceSettings()});
+  for(const key of ["top","left"])$(key+"-nav-add").addEventListener("click",()=>{state.navigation[key].push({label:"",target:"dashboard"});save();renderNavigation();renderNavigationEditor()});
+  $("overview-picker").addEventListener("change",e=>navigate(overviewTarget(e.target.value)));
+
   function switchPage(next){
-    if(next===page)return;captureLayout();save();page=next;$("lcars-side-page").textContent="01 / "+(page==="dashboard"?"Dashboard":modules[page].name);document.querySelectorAll("[data-page]").forEach(b=>b.setAttribute("aria-current",b.dataset.page===page?"page":"false"));$("page-title").textContent=page==="dashboard"?"Dashboard":modules[page].name;$("page-subtitle").textContent=page==="dashboard"?"Your information, at a glance.":modules[page].description;
-    dashboard.hidden=page!=="dashboard";$("dashboard-actions").hidden=page!=="dashboard";$("service-page").hidden=page==="dashboard";if(page==="dashboard"){$("service-page").replaceChildren();renderDashboard()}else renderService();
+    if(!validTarget(next)||currentTarget(next))return;
+    captureLayout();const o=targetOverview(next);
+    if(o){state.activeOverview=o.id;page="dashboard"}else page=next;
+    dashboard.hidden=page!=="dashboard";$("dashboard-actions").hidden=page!=="dashboard";$("service-page").hidden=page==="dashboard";
+    if(page==="dashboard"){$("service-page").replaceChildren();renderDashboard()}else renderService();
+    renderNavigation();updateOverviewPicker();updateDashboardHeading();save();
   }
   // Animate each visible card in place, not its GridStack wrapper.
   // Keep the frame geometry intact while the interior fades to black.
@@ -366,7 +456,7 @@
   }
   async function navigate(next){
     if(navigating){pendingPage=next;return}
-    if(next===page)return;
+    if(!validTarget(next)||currentTarget(next))return;
     if(!motionAllowed()){switchPage(next);return}
     navigating=true;
     const outgoingView=activeView();let incomingView=null,outgoing=[],incoming=[];
@@ -387,10 +477,10 @@
       cleanTransition(outgoing);cleanTransition(incoming);
       outgoingView.inert=false;if(incomingView)incomingView.inert=false;
       navigating=false;const queued=pendingPage;pendingPage=null;
-      if(queued&&queued!==page)navigate(queued);
+      if(queued&&!currentTarget(queued))navigate(queued);
     }
   }
-  document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));
+  document.addEventListener("click",e=>{const b=e.target.closest("button[data-page]");if(b)navigate(b.dataset.page)});
   $("edit-layout").addEventListener("click",()=>{editing=!editing;$("edit-layout").setAttribute("aria-pressed",String(editing));$("edit-layout").textContent=editing?"Done editing":"Edit layout";dashboard.classList.toggle("editing",editing);if(grid){grid.enableMove(editing);grid.enableResize(editing)}captureLayout();save()});
   $("add-card").addEventListener("click",()=>$("card-dialog").showModal());
   for(const [type,m] of Object.entries(modules)){const b=el("button",m.icon+" "+m.name+" — "+m.description);b.type="button";b.addEventListener("click",()=>{captureLayout();const y=state.cards.reduce((v,c)=>Math.max(v,c.y+c.h),0);state.cards.push(freshCard(type,0,y));renderDashboard();save();$("card-dialog").close()});$("card-library").append(b)}
@@ -409,6 +499,5 @@
   }
   document.addEventListener("visibilitychange",()=>{document.body.classList.toggle("paused",document.hidden);if(!document.hidden)animateLcars()});
   setInterval(()=>{if(!document.hidden){updateClocks();updateCountdowns()}},1000);
-  document.querySelectorAll('[data-page="dashboard"]').forEach(b=>b.setAttribute("aria-current","page"));
-  applyAppearance();renderDashboard();save();animateLcars();
+  applyAppearance();renderDashboard();renderNavigation();updateOverviewPicker();updateDashboardHeading();save();animateLcars();
 })();
