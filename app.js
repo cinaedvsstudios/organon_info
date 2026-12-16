@@ -225,9 +225,6 @@
   const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
   function animateLcars(){
     if(state.theme!=="lcars"||document.hidden||reducedMotion.matches)return;
-    document.querySelectorAll(".lcars-meter i").forEach(bar=>{
-      bar.style.setProperty("--meter-level",(0.18+Math.random()*0.82).toFixed(3));
-    });
     document.querySelectorAll(".rail i:nth-child(2), .rail b, .lcars-sequence i:nth-child(4n), .lcars-sequence i:nth-child(9n), .card-track i").forEach(segment=>{
       segment.dataset.signal=Math.random()<0.5?"blue":"red";
     });
