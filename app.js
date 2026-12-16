@@ -16,13 +16,14 @@
     weather:{name:"Weather",icon:"🌤️",pixel:"☀",description:"Current conditions and forecast from Open-Meteo."},
     transport:{name:"Transport",icon:"🚆",pixel:"▦",description:"Berlin/Brandenburg departures, with the full Organon Transit tool available separately."}
   };
+  const cardDesigns={classic:"Classic",technical:"Technical",instrument:"Instrument",minimal:"Minimal"};
   const own=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
   const hex=v=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v);
   const bounded=(v,d,min,max)=>Number.isInteger(v)?Math.min(max,Math.max(min,v)):d;
   const uid=()=>globalThis.crypto?.randomUUID?.()||"card-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10);
   const validZone=z=>{try{new Intl.DateTimeFormat("en",{timeZone:z});return typeof z==="string"&&z.length<=100}catch{return false}};
   const defaultConfig=type=>type==="clock"?{zone:"Europe/Berlin"}:type==="weather"?{name:"Berlin, Germany",lat:52.52,lon:13.405}:{id:"",name:""};
-  const freshCard=(type,x=0,y=0)=>({id:uid(),type,x,y,w:4,h:type==="weather"?4:3,config:defaultConfig(type)});
+  const freshCard=(type,x=0,y=0)=>({id:uid(),type,design:"classic",x,y,w:4,h:type==="weather"?4:3,config:defaultConfig(type)});
   const defaults=()=>({version:1,theme:"organon",lcarsMotion:true,lcarsSpeed:50,lcarsTransitionSpeed:50,appearances:{},cards:[freshCard("clock",0,0),freshCard("weather",4,0),freshCard("transport",8,0)]});
   function cleanConfig(type,c){
     if(type==="clock")return {zone:validZone(c?.zone)?c.zone:"Europe/Berlin"};
@@ -42,7 +43,7 @@
       if(!c||!own(modules,c.type))throw Error("Unknown card type.");
       let id=typeof c.id==="string"&&/^[a-zA-Z0-9_-]{1,80}$/.test(c.id)&&!ids.has(c.id)?c.id:uid();ids.add(id);
       const w=bounded(c.w,4,2,12),h=bounded(c.h,3,2,12);
-      result.cards.push({id,type:c.type,x:bounded(c.x,0,0,12-w),y:bounded(c.y,0,0,10000),w,h,config:cleanConfig(c.type,c.config)});
+      result.cards.push({id,type:c.type,design:own(cardDesigns,c.design)?c.design:"classic",x:bounded(c.x,0,0,12-w),y:bounded(c.y,0,0,10000),w,h,config:cleanConfig(c.type,c.config)});
     }
     return result;
   }
@@ -135,7 +136,7 @@
     const search=el("button","Find city");search.type="submit";const options=el("div"),status=el("p","Loading weather…","muted"),output=el("div");status.setAttribute("role","status");
     form.classList.add("card-config");form.append(input,search,options);body.append(form,el("p",c.name,"card-location muted"),output,status);
     const update=async(force=false)=>{status.textContent="Loading weather…";try{const {data,at}=await getWeather(c,force);if(!output.isConnected)return;const w=data.current,[symbol,description]=weatherLabel(w.weather_code);output.replaceChildren();const row=el("div",undefined,"row weather-summary"),icon=el("span",undefined,"weather-icon"),reading=el("div");drawWeatherIcon(icon,w.weather_code);reading.append(el("span",Math.round(w.temperature_2m)+"°C","metric"),el("p",description,"weather-description"));row.append(icon,reading);output.append(row,el("p","Feels like "+Math.round(w.apparent_temperature)+"° · Wind "+Math.round(w.wind_speed_10m)+" km/h","muted"));
-      if(data.daily?.time)for(let i=0;i<data.daily.time.length;i++){const day=el("p",data.daily.time[i]+"   "+Math.round(data.daily.temperature_2m_min[i])+"° / "+Math.round(data.daily.temperature_2m_max[i])+"°","muted");output.append(day)}
+      if(data.daily?.time)for(let i=0;i<data.daily.time.length;i++){const day=el("p",data.daily.time[i]+"   "+Math.round(data.daily.temperature_2m_min[i])+"° / "+Math.round(data.daily.temperature_2m_max[i])+"°","muted forecast-day");output.append(day)}
       status.textContent="Updated "+new Date(at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+" · Open-Meteo";
     }catch(err){status.textContent="Weather unavailable. "+err.message+"; retry below."}};
     form.addEventListener("submit",async e=>{e.preventDefault();options.replaceChildren(el("p","Searching…","muted"));search.disabled=true;
@@ -205,7 +206,12 @@
   }
   function content(card,c,onChange){const body=card.querySelector(".card-body");body.replaceChildren();if(c.type==="clock")renderClock(body,c.config,onChange);else if(c.type==="weather")renderWeather(body,c.config,onChange);else renderTransport(body,c.config,onChange)}
   function makeCard(c,service=false){
-    const card=$("card-template").content.firstElementChild.cloneNode(true),m=modules[c.type];card.dataset.type=c.type;card.querySelector("h3").textContent=m.name;card.querySelector(".card-icon").textContent=state.theme==="pixel"?m.pixel:m.icon;
+    const card=$("card-template").content.firstElementChild.cloneNode(true),m=modules[c.type];card.dataset.type=c.type;card.dataset.design=own(cardDesigns,c.design)?c.design:"classic";card.querySelector("h3").textContent=m.name;card.querySelector(".card-icon").textContent=state.theme==="pixel"?m.pixel:m.icon;
+    const designSelect=card.querySelector(".card-design-select");
+    for(const [key,name] of Object.entries(cardDesigns))designSelect.append(new Option(name,key));
+    designSelect.value=card.dataset.design;
+    if(service)card.querySelector(".card-design-setting").hidden=true;
+    designSelect.addEventListener("change",()=>{if(!own(cardDesigns,designSelect.value))return;c.design=designSelect.value;card.dataset.design=c.design;save()});
     const onChange=cfg=>{c.config=cleanConfig(c.type,cfg);if(service)serviceConfigs[c.type]=c.config;else save();content(card,c,onChange)};
     const configure=card.querySelector(".card-config-toggle");configure.addEventListener("click",()=>{const open=card.classList.toggle("config-open");configure.setAttribute("aria-expanded",String(open));configure.textContent=open?"Done":"Configure"});
     card.querySelector(".remove").addEventListener("click",()=>{captureLayout();state.cards=state.cards.filter(x=>x.id!==c.id);renderDashboard();save()});
