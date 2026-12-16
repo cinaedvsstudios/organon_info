@@ -5,7 +5,7 @@
   const STORE="organon-info-settings-v1";
   const themes={
     organon:{name:"Organon Default",colors:{bg:"#181919",card:"#292A24",primary:"#E0A360",secondary:"#896B49",accent:"#75B2DE",text:"#F0EBCB",muted:"#C0BBA6",border:"#896B49",signal:"#75B2DE"}},
-    lcars:{name:"LCARS (Modern Picard)",colors:{bg:"#000000",card:"#000000",primary:"#313748",secondary:"#53596C",accent:"#80C8EC",text:"#9FA5B8",muted:"#9FA5B8",border:"#53596C",signal:"#D55138"}},
+    lcars:{name:"LCARS 2400",colors:{bg:"#000000",card:"#000000",primary:"#313748",secondary:"#53596C",accent:"#80C8EC",text:"#9FA5B8",muted:"#9FA5B8",border:"#53596C",signal:"#D55138"}},
     pixel:{name:"8-bit",colors:{bg:"#012318",card:"#195532",primary:"#6DBA68",secondary:"#195532",accent:"#D6F7B0",text:"#D6F7B0",muted:"#A6D99A",border:"#6DBA68",signal:"#D6F7B0"}},
     neon:{name:"Modern Neon",colors:{bg:"#121A26",card:"#251E49",primary:"#4376E9",secondary:"#7341CD",accent:"#FCB25C",text:"#F5F5FA",muted:"#C8C5E0",border:"#D649A1",signal:"#FCB25C"}}
   };
@@ -37,6 +37,7 @@
     if(type==="holidays"&&countryCode(c?.country)&&regionCode(c?.region,c.country))return {country:c.country,region:c.region};
     if(type==="clock")return {zone:validZone(c?.zone)?c.zone:"Europe/Berlin"};
     if(type==="weather"&&typeof c?.name==="string"&&c.name.trim()&&c.name.length<=150&&Number.isFinite(c.lat)&&Math.abs(c.lat)<=90&&Number.isFinite(c.lon)&&Math.abs(c.lon)<=180)return {name:c.name,lat:c.lat,lon:c.lon};
+    if(type==="transport"&&c?.mode==="route"&&typeof c.id==="string"&&c.id.length<=100&&typeof c.name==="string"&&c.name.length<=100)return {mode:"route",id:c.id,name:c.name,product:typeof c.product==="string"?c.product.slice(0,40):""};
     if(type==="transport"&&typeof c?.id==="string"&&c.id.length<=100&&typeof c?.name==="string"&&c.name.length<=150)return {id:c.id,name:c.name};
     return defaultConfig(type);
   }
@@ -204,10 +205,10 @@
     n.textContent=minutes<0?"Departed":minutes===0?"Now":minutes+" min"
   })}
   function renderTransport(body,c,onChange){
-    const f=el("form",undefined,"weather-form"),input=el("input",undefined,"weather-input");input.type="search";input.required=true;input.placeholder="Search Berlin / Brandenburg stop";input.setAttribute("aria-label","Search transport stop");
-    const search=el("button","Find stop");search.type="submit";const options=el("div"),status=el("p",c.id?"Loading departures…":"Choose a stop to see departures.","muted"),output=el("div");status.setAttribute("role","status");
-    f.classList.add("card-config");if(!c.id)body.closest(".card").classList.add("needs-config");else body.closest(".card").classList.remove("needs-config");f.append(input,search,options);body.append(f,el("p",c.name||"No stop selected","card-location muted"),output,status);
-    const refresh=async(force=false)=>{if(!c.id)return;status.textContent="Loading departures…";
+    const f=el("form",undefined,"weather-form"),input=el("input",undefined,"weather-input");input.type="search";input.required=true;input.placeholder="Stop name or route, e.g. 187";input.setAttribute("aria-label","Search transport stop or route");
+    const search=el("button","Find stop");search.type="submit";const findRoute=el("button","Find route");findRoute.type="button";const options=el("div"),status=el("p",c.id?"Loading transport data…":"Find a stop or route to begin.","muted"),output=el("div");status.setAttribute("role","status");
+    f.classList.add("card-config");if(!c.id)body.closest(".card").classList.add("needs-config");else body.closest(".card").classList.remove("needs-config");f.append(input,search,findRoute,options);body.append(f,el("p",c.name?(c.mode==="route"?"Route "+c.name:c.name):"No stop or route selected","card-location muted"),output,status);
+    const refresh=async(force=false)=>{if(!c.id)return;if(c.mode==="route"){await showRoute();return}status.textContent="Loading departures…";
       try{const {rows,base,at}=await getDepartures(c,force);if(!output.isConnected)return;output.replaceChildren();
         const active=rows.filter(d=>!d.cancelled&&Number.isFinite(Date.parse(d.when||d.plannedWhen))&&Date.parse(d.when||d.plannedWhen)>=Date.now()-60000).sort((a,b)=>Date.parse(a.when||a.plannedWhen)-Date.parse(b.when||b.plannedWhen)).slice(0,8);
         for(const d of active){const row=el("div",undefined,"departure-row"),line=el("span",d.line?.name||"Service","line-badge"),destination=el("span",d.direction||d.destination?.name||"Destination not supplied","destination"),time=el("strong");time.dataset.departure=String(Date.parse(d.when||d.plannedWhen));row.append(line,destination,time);output.append(row)}
@@ -215,12 +216,52 @@
         updateCountdowns();status.textContent="Updated "+new Date(at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+" · "+(base===transitAPI?"VBB":"BVG fallback");
       }catch(err){status.textContent="Departures unavailable: "+err.message+(output.children.length?" · Previous results may be stale.":"")}
     };
+    async function showRoute(){
+      status.textContent="Loading route "+c.name+"…";
+      try{
+        const {data}=await transitRequest("/lines?"+new URLSearchParams({id:c.id,variants:"true"}),d=>Array.isArray(d)||Array.isArray(d?.lines));
+        if(!output.isConnected)return;
+        const lines=Array.isArray(data)?data:data.lines,line=lines.find(l=>String(l.id)===c.id);
+        output.replaceChildren();
+        const head=el("div",undefined,"module-summary");head.append(el("div",c.name,"metric"),el("p",(line?.product||c.product||"Public transport").toUpperCase(),"muted"));output.append(head);
+        if(Array.isArray(line?.variants)&&line.variants.length){const longest=Math.max(...line.variants.map(v=>Array.isArray(v)?v.length:0));output.append(el("p",line.variants.length+" route variants"+(longest?" · up to "+longest+" stops":""),"muted"))}
+        status.textContent="Route details · VBB line data";
+        try{
+          const q=new URLSearchParams({query:c.name,lineName:c.name,onlyCurrentlyRunning:"true",stopovers:"true",remarks:"false",language:"en"});
+          const {data:live}=await transitRequest("/trips?"+q,d=>Array.isArray(d)||Array.isArray(d?.trips));
+          if(!output.isConnected)return;
+          const trips=(Array.isArray(live)?live:live.trips).filter(t=>String(t.line?.name||"").replace(/\s/g,"").toUpperCase()===c.name.replace(/\s/g,"").toUpperCase());
+          output.append(el("h3","Currently running trips"));
+          for(const trip of trips.slice(0,12)){
+            const stops=Array.isArray(trip.stopovers)?trip.stopovers:[],last=stops.at(-1),upcoming=stops.find(s=>Date.parse(s.departure||s.arrival||s.plannedDeparture||s.plannedArrival)>=Date.now());
+            const row=el("div",undefined,"departure-row");row.append(el("span",c.name,"line-badge"),el("span",trip.direction||trip.destination?.name||last?.stop?.name||"Destination not supplied","destination"));
+            if(upcoming){const info=el("div",undefined,"muted");info.append(el("span",upcoming.stop?.name||"Next stop"),el("br"));const t=el("strong");t.dataset.departure=String(Date.parse(upcoming.departure||upcoming.arrival||upcoming.plannedDeparture||upcoming.plannedArrival));info.append(t);row.append(info)}
+            output.append(row);
+          }
+          if(!trips.length)output.append(el("p","No currently running trips returned.","muted"));
+          updateCountdowns();
+        }catch(err){output.append(el("p","Live trips unavailable: "+err.message,"muted"))}
+      }catch(err){status.textContent="Route details unavailable: "+err.message}
+    }
+    findRoute.addEventListener("click",async()=>{
+      const query=input.value.trim();if(!query){input.focus();return}
+      options.replaceChildren(el("p","Searching routes…","muted"));search.disabled=true;findRoute.disabled=true;
+      try{
+        const {data}=await transitRequest("/lines?"+new URLSearchParams({name:query,variants:"false"}),d=>Array.isArray(d)||Array.isArray(d?.lines));
+        options.replaceChildren();
+        const lines=(Array.isArray(data)?data:data.lines).filter(l=>l&&l.id&&l.name);
+        for(const line of lines.slice(0,30)){
+          const b=el("button",line.name+" · "+(line.product||line.mode||"Route"));b.type="button";b.addEventListener("click",()=>onChange({mode:"route",id:String(line.id),name:String(line.name),product:line.product||line.mode||""}));options.append(b);
+        }
+        if(!options.children.length)options.append(el("p","No matching routes found.","muted"));
+      }catch(err){options.replaceChildren(el("p","Route search failed: "+err.message,"muted"))}finally{search.disabled=false;findRoute.disabled=false}
+    });
     f.addEventListener("submit",async e=>{e.preventDefault();options.replaceChildren(el("p","Searching…","muted"));search.disabled=true;
       try{const {data}=await transitRequest("/locations?"+new URLSearchParams({query:input.value.trim(),results:"15",stops:"true",addresses:"false",poi:"false",language:"en"}),Array.isArray);
         options.replaceChildren();for(const s of data.filter(s=>s.id&&s.name&&["stop","station"].includes(s.type))){const b=el("button",s.name);b.type="button";b.addEventListener("click",()=>onChange({id:String(s.id),name:s.name}));options.append(b)}if(!options.children.length)options.append(el("p","No stops found.","muted"));
       }catch(err){options.replaceChildren(el("p","Search failed: "+err.message,"muted"))}finally{search.disabled=false}
     });
-    if(c.id){const b=el("button","Refresh departures", "card-config");b.type="button";b.addEventListener("click",()=>refresh(true));body.append(b);refresh()}
+    if(c.id){const b=el("button",c.mode==="route"?"Refresh route":"Refresh departures", "card-config");b.type="button";b.addEventListener("click",()=>refresh(true));body.append(b);refresh()}
     const a=el("a","Open full Organon Transit tool ↗");a.href="https://cinaedvsstudios.github.io/Organon/tools/transit/";a.target="_blank";a.rel="noopener noreferrer";const p=el("p");p.append(a);body.append(p);
   }
 
