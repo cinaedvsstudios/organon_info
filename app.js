@@ -225,8 +225,14 @@
   const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
   function animateLcars(){
     if(state.theme!=="lcars"||document.hidden||reducedMotion.matches)return;
-    document.querySelectorAll(".rail i:nth-child(2), .rail b, .lcars-sequence i:nth-child(4n), .lcars-sequence i:nth-child(9n), .card-track i").forEach(segment=>{
-      segment.dataset.signal=Math.random()<0.5?"blue":"red";
+    // Every footer segment participates, with independent fade-in/out states.
+    document.querySelectorAll(".lcars-sequence i, .rail i:nth-child(2)").forEach(segment=>{
+      if(segment.dataset.signal && Math.random()<.30)return;
+      const r=Math.random();
+      segment.dataset.signal=r<.52?"idle":r<.88?"blue":"red";
+    });
+    document.querySelectorAll(".rail b, .card-track i").forEach(segment=>{
+      segment.dataset.signal=Math.random()<.8?"blue":"red";
     });
   }
   setInterval(animateLcars,240);

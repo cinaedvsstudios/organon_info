@@ -186,3 +186,18 @@
 [data-theme=lcars] .lcars-meter i:nth-child(8){animation-duration:.56s;animation-delay:-.39s}
 @keyframes lcars-equalizer{0%{transform:scaleY(.15)}35%{transform:scaleY(.87)}65%{transform:scaleY(.32)}100%{transform:scaleY(1)}}
 @media(prefers-reduced-motion:reduce){[data-theme=lcars] .lcars-meter i:nth-child(n){animation:none!important;transform:scaleY(var(--meter-level,.45))}}
+
+/* 0.1.6 — all sixteen footer segments pulse independently; align upper rail to title. */
+[data-theme=lcars] .rail{--rail-inset:168px}
+[data-theme=lcars] [data-signal=idle]{--pulse-color:var(--primary)}
+[data-theme=lcars] .lcars-sequence i:nth-child(n){
+  background:var(--pulse-color,var(--primary));animation:none;
+  opacity:1;transition:background-color .19s ease-in-out;
+}
+[data-theme=lcars] .rail i:nth-child(2){
+  background:var(--pulse-color,var(--accent));animation:none;
+  opacity:1;transition:background-color .19s ease-in-out;
+}
+@media(max-width:850px){[data-theme=lcars] .rail{--rail-inset:119px}}
+@media(max-width:600px){[data-theme=lcars] .rail{--rail-inset:22px}}
+@media(prefers-reduced-motion:reduce){[data-theme=lcars] .lcars-sequence i:nth-child(n),[data-theme=lcars] .rail i:nth-child(2){transition:none!important}}
