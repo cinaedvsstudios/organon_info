@@ -18,13 +18,15 @@
     currency:{name:"Currency",icon:"💱",pixel:"$",description:"Reference exchange rates and currency conversion."},
     holidays:{name:"Public holidays",icon:"📅",pixel:"▤",description:"Upcoming national and regional public holidays."}
   };
+  const extras=window.OrganonExtras;
+  Object.assign(modules,extras.modules);
   const cardDesigns={classic:"Classic",technical:"Technical",instrument:"Instrument",minimal:"Minimal"};
   const own=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
   const hex=v=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v);
   const bounded=(v,d,min,max)=>Number.isInteger(v)?Math.min(max,Math.max(min,v)):d;
   const uid=()=>globalThis.crypto?.randomUUID?.()||"card-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10);
   const validZone=z=>{try{new Intl.DateTimeFormat("en",{timeZone:z});return typeof z==="string"&&z.length<=100}catch{return false}};
-  const defaultConfig=type=>type==="currency"?{base:"EUR",quote:"USD",amount:1}:type==="holidays"?{country:"DE",region:"DE-BE"}:type==="clock"?{zone:"Europe/Berlin"}:type==="weather"?{name:"Berlin, Germany",lat:52.52,lon:13.405}:{id:"",name:""};
+  const defaultConfig=type=>own(extras.modules,type)?extras.modules[type].defaults():type==="currency"?{base:"EUR",quote:"USD",amount:1}:type==="holidays"?{country:"DE",region:"DE-BE"}:type==="clock"?{zone:"Europe/Berlin"}:type==="weather"?{name:"Berlin, Germany",lat:52.52,lon:13.405}:{id:"",name:""};
   const freshCard=(type,x=0,y=0)=>({id:uid(),type,design:"classic",x,y,w:4,h:["weather","holidays"].includes(type)?4:3,config:defaultConfig(type)});
   const defaultNavigation=()=>({top:["clock","weather","transport","currency","holidays"].map(target=>({target,label:""})),left:[{target:"dashboard",label:"Overview"},...["clock","weather","transport","currency","holidays"].map(target=>({target,label:""}))]});
   function attachCards(s){Object.defineProperty(s,"cards",{configurable:true,enumerable:false,get(){return (s.overviews.find(o=>o.id===s.activeOverview)||s.overviews[0]).cards},set(cards){(s.overviews.find(o=>o.id===s.activeOverview)||s.overviews[0]).cards=cards}});return s}
@@ -33,6 +35,7 @@
   const currencyCode=v=>typeof v==="string"&&/^[A-Z]{3}$/.test(v);
   const regionCode=(v,country)=>typeof v==="string"&&(v===""||(/^[A-Z]{2}-[A-Z0-9]{1,3}$/.test(v)&&v.startsWith(country+"-")));
   function cleanConfig(type,c){
+    if(own(extras.modules,type))return extras.modules[type].clean(c);
     if(type==="currency"&&currencyCode(c?.base)&&currencyCode(c?.quote)&&Number.isFinite(c.amount)&&c.amount>=0&&Number.isFinite(c.amount*1000000))return {base:c.base,quote:c.quote,amount:c.amount};
     if(type==="holidays"&&countryCode(c?.country)&&regionCode(c?.region,c.country))return {country:c.country,region:c.region};
     if(type==="clock")return {zone:validZone(c?.zone)?c.zone:"Europe/Berlin"};
@@ -351,7 +354,7 @@
     refresh.addEventListener("click",()=>update(true));update();
   }
 
-  function content(card,c,onChange){const body=card.querySelector(".card-body");body.replaceChildren();if(c.type==="clock")renderClock(body,c.config,onChange);else if(c.type==="weather")renderWeather(body,c.config,onChange);else if(c.type==="transport")renderTransport(body,c.config,onChange);else if(c.type==="currency")renderCurrency(body,c.config,onChange);else if(c.type==="holidays")renderHolidays(body,c.config,onChange)}
+  function content(card,c,onChange){const body=card.querySelector(".card-body");body.replaceChildren();if(c.type==="clock")renderClock(body,c.config,onChange);else if(c.type==="weather")renderWeather(body,c.config,onChange);else if(c.type==="transport")renderTransport(body,c.config,onChange);else if(c.type==="currency")renderCurrency(body,c.config,onChange);else if(c.type==="holidays")renderHolidays(body,c.config,onChange);else if(own(extras.modules,c.type))extras.modules[c.type].render(body,c.config,onChange)}
   function makeCard(c,service=false){
     const card=$("card-template").content.firstElementChild.cloneNode(true),m=modules[c.type];card.dataset.type=c.type;card.dataset.design=own(cardDesigns,c.design)?c.design:"classic";card.querySelector("h3").textContent=m.name;card.querySelector(".card-icon").textContent=state.theme==="pixel"?m.pixel:m.icon;
     const designSelect=card.querySelector(".card-design-select");
@@ -359,7 +362,7 @@
     designSelect.value=card.dataset.design;
     if(service)card.querySelector(".card-design-setting").hidden=true;
     designSelect.addEventListener("change",()=>{if(!own(cardDesigns,designSelect.value))return;c.design=designSelect.value;card.dataset.design=c.design;save()});
-    const onChange=cfg=>{c.config=cleanConfig(c.type,cfg);if(service)serviceConfigs[c.type]=c.config;else save();content(card,c,onChange)};
+    const onChange=(cfg,rerender=true)=>{c.config=cleanConfig(c.type,cfg);if(service)serviceConfigs[c.type]=c.config;else save();if(rerender)content(card,c,onChange)};
     const configure=card.querySelector(".card-config-toggle");configure.addEventListener("click",()=>{const open=card.classList.toggle("config-open");configure.setAttribute("aria-expanded",String(open));configure.textContent=open?"Done":"Configure"});
     card.querySelector(".remove").addEventListener("click",()=>{captureLayout();state.cards=state.cards.filter(x=>x.id!==c.id);renderDashboard();save()});
     const move=delta=>{captureLayout();const i=state.cards.findIndex(x=>x.id===c.id),j=i+delta;if(j<0||j>=state.cards.length)return;[state.cards[i],state.cards[j]]=[state.cards[j],state.cards[i]];repack();renderDashboard();save()};
@@ -539,6 +542,6 @@
     });
   }
   document.addEventListener("visibilitychange",()=>{document.body.classList.toggle("paused",document.hidden);if(!document.hidden)animateLcars()});
-  setInterval(()=>{if(!document.hidden){updateClocks();updateCountdowns()}},1000);
+  setInterval(()=>{extras.tick(state,serviceConfigs,save);if(!document.hidden){updateClocks();updateCountdowns()}},1000);
   applyAppearance();renderDashboard();renderNavigation();updateOverviewPicker();updateDashboardHeading();save();animateLcars();
 })();

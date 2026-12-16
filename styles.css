@@ -440,3 +440,26 @@
 [data-theme=neon] #dashboard{margin-top:8px}
 @media(max-width:850px){[data-theme=pixel] .workspace{grid-template-columns:120px minmax(0,1fr)}[data-theme=neon] .workspace{display:flex;flex-direction:column-reverse;gap:14px}[data-theme=neon] .workspace-content,[data-theme=neon] .lcars-sidebar{width:100%}[data-theme=neon] #left-links{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}}
 @media(max-width:600px){[data-theme=pixel] .workspace{display:block}[data-theme=pixel] .lcars-sidebar{margin-bottom:14px}[data-theme=pixel] #left-links{grid-template-columns:repeat(2,minmax(0,1fr))}[data-theme=pixel] main{padding:8px}[data-theme=neon] main{padding:8px}[data-theme=neon] .masthead nav{bottom:8px}[data-theme=neon] .page-head{padding:8px}}
+
+/* Expanded library and interactive utilities. */
+.extra-form{display:grid;gap:6px;margin:12px 0}
+.extra-form label,.card-body>label{display:flex;flex-direction:column;gap:3px}
+.extra-form input,.extra-form select,.card-body>label input,.card-body>label select{max-width:100%;min-width:0;width:100%;box-sizing:border-box}
+.card-body textarea{width:100%;min-height:84px;resize:vertical;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);padding:10px;font:inherit}
+.extra-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}
+.extra-toolbar button{min-height:34px;padding:4px 10px}
+.extra-results p{overflow-wrap:anywhere}
+.extra-results .metric{font-size:clamp(1.3rem,3vw,2.7rem);overflow-wrap:anywhere}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.calendar-grid span,.calendar-grid strong{padding:6px 0;font-size:.85em}
+.calendar-today{background:var(--accent);color:var(--bg);border-radius:var(--radius)}
+.todo-row{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--border)}
+.todo-row label{flex:1;display:flex;align-items:center;gap:7px;min-width:0;overflow-wrap:anywhere}
+.todo-row label.completed span{text-decoration:line-through;color:var(--muted)}
+.todo-row button{min-height:32px;padding:4px 8px}
+.slideshow-image,.product-photo{max-width:100%;max-height:240px;object-fit:contain;display:block;margin:auto}
+.card-body iframe{width:100%;min-height:220px;border:1px solid var(--border)}
+#card-library{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+#card-library button{font-size:.9rem;min-height:68px}
+[data-theme=lcars] #dashboard:not(.editing) .card:not(.config-open) .extra-form.card-config{display:none}
+[data-theme=pixel] .extra-form input,[data-theme=pixel] .extra-form select,[data-theme=pixel] .card-body textarea{border-radius:0}
