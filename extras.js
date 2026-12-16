@@ -89,8 +89,9 @@ function queryModule(id,name,icon,description,defaults,fields,clean,load,source,
    let inputs=[];const f=form(b,()=>{const v={...c};fields.forEach(([key,label,type],i)=>v[key]=type==="number"?inputs[i].valueAsNumber:inputs[i].value.trim());change(v)});
    f.classList.add("card-config");inputs=fields.map(([key,label,type])=>field(f,label,c[key],type||"text"));if(fields.length)submit(f,"Apply");else f.hidden=true;
    const refresh=button("Refresh",()=>update(true));b.append(refresh);if(sourceURL){const p=E("p",undefined,"muted");link(p,source,sourceURL);b.append(p)}
-   async function update(force=false){s.textContent="Loading…";refresh.disabled=true;const temp=E("div");try{await load(c,temp,force,age);if(!out.isConnected)return;out.replaceChildren(...temp.childNodes);s.textContent="Updated "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}catch(e){if(out.isConnected)s.textContent="Unavailable: "+e.message+(out.childNodes.length?" · Previous data shown.":"")}finally{refresh.disabled=false}}update();
+   async function update(force=false){if(refresh.disabled)return;s.textContent="Loading…";refresh.disabled=true;const temp=E("div");try{await load(c,temp,force,age);if(!out.isConnected)return;out.replaceChildren(...temp.childNodes);b.organReport?.(out.textContent);s.textContent="Updated "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}catch(e){if(out.isConnected)s.textContent="Unavailable: "+e.message+(out.childNodes.length?" · Previous data shown.":"")}finally{refresh.disabled=false}}b.organRefresh=()=>update(false);update();
  });
+ modules[id].refreshable=true;
 }
 const locationDefaults=()=>({lat:52.52,lon:13.405});
 const locationClean=c=>({lat:num(c?.lat,52.52,-90,90),lon:num(c?.lon,13.405,-180,180)});

@@ -502,3 +502,11 @@ body.has-featured .lcars-readout,body.has-featured .neon-welcome,body.has-featur
 .library-tile button{min-height:36px!important;text-align:center!important}
 #card-search{width:min(65%,400px)}
 @media(max-width:850px){body.has-featured .readout-row{display:block}#featured-card{margin-bottom:10px}}
+
+/* 0.1.21 — opt-in per-card refresh, change alerts and LCARS sounds. */
+.card-data-settings{display:none;flex-direction:column;gap:4px;padding:6px 10px;border-bottom:1px solid var(--border);font-size:.8rem;color:var(--muted);max-height:150px;overflow:auto;flex-shrink:0}
+.editing .card-data-settings,.card.config-open .card-data-settings{display:flex}
+.card-data-settings label{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.card-data-settings select{min-width:0;max-width:60%;padding:4px 6px;font-size:.8rem}
+#change-alert{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;border-left:4px solid var(--accent);background:var(--card);margin-bottom:10px}
+#change-alert button{min-height:28px;padding:2px 8px}
