@@ -23,7 +23,7 @@
   const validZone=z=>{try{new Intl.DateTimeFormat("en",{timeZone:z});return typeof z==="string"&&z.length<=100}catch{return false}};
   const defaultConfig=type=>type==="clock"?{zone:"Europe/Berlin"}:type==="weather"?{name:"Berlin, Germany",lat:52.52,lon:13.405}:{id:"",name:""};
   const freshCard=(type,x=0,y=0)=>({id:uid(),type,x,y,w:4,h:type==="weather"?4:3,config:defaultConfig(type)});
-  const defaults=()=>({version:1,theme:"organon",appearances:{},cards:[freshCard("clock",0,0),freshCard("weather",4,0),freshCard("transport",8,0)]});
+  const defaults=()=>({version:1,theme:"organon",lcarsMotion:true,appearances:{},cards:[freshCard("clock",0,0),freshCard("weather",4,0),freshCard("transport",8,0)]});
   function cleanConfig(type,c){
     if(type==="clock")return {zone:validZone(c?.zone)?c.zone:"Europe/Berlin"};
     if(type==="weather"&&typeof c?.name==="string"&&c.name.trim()&&c.name.length<=150&&Number.isFinite(c.lat)&&Math.abs(c.lat)<=90&&Number.isFinite(c.lon)&&Math.abs(c.lon)<=180)return {name:c.name,lat:c.lat,lon:c.lon};
@@ -32,7 +32,7 @@
   }
   function validate(raw){
     if(!raw||raw.version!==1||!Array.isArray(raw.cards)||!own(themes,raw.theme))throw Error("Unsupported or invalid Organon Info settings file.");
-    const result={version:1,theme:raw.theme,appearances:{},cards:[]}, ids=new Set();
+    const result={version:1,theme:raw.theme,lcarsMotion:raw.lcarsMotion!==false,appearances:{},cards:[]}, ids=new Set();
     for(const [key,a] of Object.entries(raw.appearances||{})){
       if(!own(themes,key)||!a||typeof a!=="object")continue;
       const colors={};for(const role of Object.keys(labels))if(hex(a.colors?.[role]))colors[role]=a.colors[role];
@@ -59,6 +59,11 @@
   }
   function applyAppearance(){
     document.documentElement.dataset.theme=state.theme;
+    document.documentElement.dataset.lcarsMotion=state.lcarsMotion?"on":"off";
+    $("lcars-motion").checked=state.lcarsMotion;
+    $("lcars-motion-setting").hidden=state.theme!=="lcars";
+    $("lcars-motion-status").hidden=state.theme!=="lcars";
+    $("lcars-motion-status").textContent=state.lcarsMotion?"Animations enabled in Organon Info.":"Animations paused in Organon Info.";
     const c=resolvedColors();for(const [k,v] of Object.entries(c))document.documentElement.style.setProperty("--"+k,v);
     // Keep theme identity and only change icon representation.
     document.querySelectorAll(".card[data-type]").forEach(card=>{const m=modules[card.dataset.type];card.querySelector(".card-icon").textContent=state.theme==="pixel"?m.pixel:m.icon;card.querySelectorAll("[data-weather-code]").forEach(icon=>drawWeatherIcon(icon,Number(icon.dataset.weatherCode)))});
@@ -73,6 +78,7 @@
   for(const p of palettes)$("palette").append(new Option(p.name,p.id));
   for(const [role,label] of Object.entries(labels)){const l=el("label",label),i=el("input");i.type="color";i.dataset.role=role;i.setAttribute("aria-label",label);l.append(i);$("colour-controls").append(l);
     i.addEventListener("input",()=>{const a=activeAppearance();state.appearances[state.theme]={palette:a.palette,colors:{...a.colors,[role]:i.value}};applyAppearance();save()})}
+  $("lcars-motion").addEventListener("change",e=>{state.lcarsMotion=e.target.checked;applyAppearance();save();if(state.lcarsMotion)animateLcars()});
   $("theme").addEventListener("change",e=>{state.theme=e.target.value;applyAppearance();save()});
   $("palette").addEventListener("change",e=>{state.appearances[state.theme]={palette:e.target.value,colors:{}};applyAppearance();save()});
   $("reset-colours").addEventListener("click",()=>{delete state.appearances[state.theme];applyAppearance();save()});
@@ -222,9 +228,8 @@
   $("add-card").addEventListener("click",()=>$("card-dialog").showModal());
   for(const [type,m] of Object.entries(modules)){const b=el("button",m.icon+" "+m.name+" — "+m.description);b.type="button";b.addEventListener("click",()=>{captureLayout();const y=state.cards.reduce((v,c)=>Math.max(v,c.y+c.h),0);state.cards.push(freshCard(type,0,y));renderDashboard();save();$("card-dialog").close()});$("card-library").append(b)}
   // Decorative movement, not measured activity.
-  const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
   function animateLcars(){
-    if(state.theme!=="lcars"||document.hidden||reducedMotion.matches)return;
+    if(state.theme!=="lcars"||document.hidden||!state.lcarsMotion)return;
     // Every footer segment participates, with independent fade-in/out states.
     document.querySelectorAll(".lcars-sequence i, .rail i:nth-child(2)").forEach(segment=>{
       if(segment.dataset.signal && Math.random()<.30)return;

@@ -4,7 +4,7 @@
 [data-theme=lcars]{--radius:20px;--head:Antonio,Oswald,'Arial Narrow',sans-serif;--body:Antonio,Oswald,'Arial Narrow',sans-serif}[data-theme=lcars] .brand-symbol{display:none}[data-theme=lcars] .masthead{border-bottom:0;text-transform:uppercase}[data-theme=lcars] nav button{background:var(--primary);border:0;color:var(--text);border-radius:999px;text-transform:uppercase;font-weight:600}[data-theme=lcars] nav button[aria-current=page]{background:var(--secondary);color:var(--text)}[data-theme=lcars] .rail{height:22px;border-radius:30px 0 0 0}[data-theme=lcars] .rail i:first-child{width:15%;border-radius:30px 0 0 0}[data-theme=lcars] .rail i{border-radius:0}[data-theme=lcars] .card{border-width:0 1px 1px 12px;border-radius:28px 0 0 16px}[data-theme=lcars] .card-head{background:var(--primary);color:var(--text);text-transform:uppercase}[data-theme=lcars] .card-icon{display:none}[data-theme=lcars] .card-track{height:7px}[data-theme=lcars] .metric{font-weight:400}[data-theme=lcars] h2{text-transform:uppercase}
 [data-theme=pixel]{--radius:0px;--head:'Press Start 2P',monospace;--body:monospace}[data-theme=pixel] h1{font-size:clamp(1rem,2.4vw,1.35rem);line-height:1.6}[data-theme=pixel] h2,[data-theme=pixel] h3,[data-theme=pixel] nav button{font-size:.8rem;line-height:1.7}[data-theme=pixel] .card{border:3px solid var(--border);clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 5px,100% calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,0 calc(100% - 5px),0 5px)}[data-theme=pixel] .card-head{border-bottom:3px solid var(--border)}[data-theme=pixel] .metric{font-family:var(--head);font-size:clamp(1.5rem,3vw,2.5rem);line-height:1.5}[data-theme=pixel] .rail b,[data-theme=pixel] .card-track i{animation-timing-function:steps(12)}[data-theme=pixel] .pulse-dot{border-radius:0;animation-timing-function:steps(2)}
 [data-theme=neon]{--radius:24px;--head:system-ui,sans-serif;--body:system-ui,sans-serif}[data-theme=neon] .card{border:0;background:linear-gradient(135deg,var(--card),color-mix(in srgb,var(--primary) 36%,var(--card)))}[data-theme=neon] .card-head{border:0;color:var(--text)}[data-theme=neon] .card-icon{font-size:1.65rem}[data-theme=neon] .card-track{height:3px;background:transparent}[data-theme=neon] .card-track i{width:50%;background:linear-gradient(90deg,transparent,var(--accent),transparent)}
-@keyframes travel{from{left:-20%}to{left:100%}}@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}body.paused *{animation-play-state:paused!important}@media(max-width:900px){.fallback{grid-template-columns:repeat(6,minmax(0,1fr))}.fallback .grid-stack-item{grid-column:span min(var(--span,4),6)}}@media(max-width:600px){.fallback{grid-template-columns:1fr}.fallback .grid-stack-item{grid-column:1/-1}.masthead{padding:.75rem}.brand small{display:none}nav button{padding:.45rem .6rem;font-size:.85rem}main{padding:.75rem}#colour-controls{grid-template-columns:1fr}.card-head{padding:.6rem}.card-controls button{min-width:34px}}
+@keyframes travel{from{left:-20%}to{left:100%}}@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}@media(prefers-reduced-motion:reduce){html:not([data-theme=lcars][data-lcars-motion=on]) *,html:not([data-theme=lcars][data-lcars-motion=on]) *::before,html:not([data-theme=lcars][data-lcars-motion=on]) *::after{animation:none!important;transition:none!important}}body.paused *{animation-play-state:paused!important}@media(max-width:900px){.fallback{grid-template-columns:repeat(6,minmax(0,1fr))}.fallback .grid-stack-item{grid-column:span min(var(--span,4),6)}}@media(max-width:600px){.fallback{grid-template-columns:1fr}.fallback .grid-stack-item{grid-column:1/-1}.masthead{padding:.75rem}.brand small{display:none}nav button{padding:.45rem .6rem;font-size:.85rem}main{padding:.75rem}#colour-controls{grid-template-columns:1fr}.card-head{padding:.6rem}.card-controls button{min-width:34px}}
 
 /* Hidden views must override grid/flex author styles. */
 [hidden]{display:none!important}
@@ -139,7 +139,7 @@
 @keyframes lcars-travel{from{left:10%}to{left:100%}}
 @media(max-width:850px){[data-theme=lcars] .masthead{--crown-rail:85px;width:calc(100% - 32px);flex-wrap:wrap;min-height:48px}[data-theme=lcars] .masthead nav{flex-wrap:wrap;gap:2px}[data-theme=lcars] .rail{padding-left:95px}}
 @media(max-width:600px){[data-theme=lcars] .masthead{--crown-rail:0px;padding-left:14px;border-radius:24px 24px 0 0}[data-theme=lcars] .masthead::before{display:none}[data-theme=lcars] .masthead nav{margin-left:0;flex-wrap:wrap}[data-theme=lcars] .masthead nav button{min-height:38px}[data-theme=lcars] .brand{background:transparent;padding:5px 8px}[data-theme=lcars] .rail{padding-left:0}}
-@media(prefers-reduced-motion:reduce){[data-theme=lcars] .lcars-meter i{transition:none!important}}
+[data-theme=lcars][data-lcars-motion=off] .lcars-meter i{transition:none!important}
 
 /* 0.1.3 — continuous SVG elbow instead of overlapping rectangular pieces. */
 .lcars-crown{display:none}
@@ -157,7 +157,7 @@
 [data-theme=lcars] .rail i:nth-child(2),[data-theme=lcars] .rail b,[data-theme=lcars] .card-track i,[data-theme=lcars] .lcars-sequence i{transition:background-color .25s ease}
 @media(max-width:850px){[data-theme=lcars] .masthead{--crown-rail:85px;--crown-turn:19px}[data-theme=lcars] .rail{--rail-inset:95px}}
 @media(max-width:600px){[data-theme=lcars] .masthead{--crown-rail:0px;--crown-turn:0px;background:var(--primary);padding-left:14px;border-radius:24px 24px 0 0}[data-theme=lcars] .lcars-crown{display:none}[data-theme=lcars] .brand{padding:5px 8px}[data-theme=lcars] .rail{--rail-inset:0px}}
-@media(prefers-reduced-motion:reduce){[data-theme=lcars] .lcars-meter i,[data-theme=lcars] .lcars-meter i:nth-child(n){transition:none!important}}
+[data-theme=lcars][data-lcars-motion=off] .lcars-meter i,[data-theme=lcars][data-lcars-motion=off] .lcars-meter i:nth-child(n){transition:none!important}
 
 /* 0.1.4 — black title cutout, preserve the SVG elbow; quicker LCARS motion. */
 [data-theme=lcars] .masthead .brand{background:var(--bg);padding:0 12px 0 5px}
@@ -168,7 +168,7 @@
 [data-theme=lcars] .lcars-sequence i:nth-child(4n),[data-theme=lcars] .lcars-sequence i:nth-child(9n){animation-duration:.85s}
 [data-theme=lcars] .rail i:nth-child(2),[data-theme=lcars] .rail b,[data-theme=lcars] .card-track i,[data-theme=lcars] .lcars-sequence i{transition:background-color .1s ease}
 @media(max-width:600px){[data-theme=lcars] .masthead .brand{padding:5px 8px}}
-@media(prefers-reduced-motion:reduce){[data-theme=lcars] .lcars-meter i,[data-theme=lcars] .lcars-meter i:nth-child(n){transition:none!important}}
+[data-theme=lcars][data-lcars-motion=off] .lcars-meter i,[data-theme=lcars][data-lcars-motion=off] .lcars-meter i:nth-child(n){transition:none!important}
 
 /* 0.1.5 — independent CSS equalizer, no JavaScript timer dependency. */
 [data-theme=lcars] .lcars-meter i:nth-child(n){
@@ -185,7 +185,7 @@
 [data-theme=lcars] .lcars-meter i:nth-child(7){animation-duration:.74s;animation-delay:-.58s}
 [data-theme=lcars] .lcars-meter i:nth-child(8){animation-duration:.56s;animation-delay:-.39s}
 @keyframes lcars-equalizer{0%{transform:scaleY(.15)}35%{transform:scaleY(.87)}65%{transform:scaleY(.32)}100%{transform:scaleY(1)}}
-@media(prefers-reduced-motion:reduce){[data-theme=lcars] .lcars-meter i:nth-child(n){animation:none!important;transform:scaleY(var(--meter-level,.45))}}
+[data-theme=lcars][data-lcars-motion=off] .lcars-meter i:nth-child(n){animation:none!important;transform:scaleY(var(--meter-level,.45))}
 
 /* 0.1.6 — all sixteen footer segments pulse independently; align upper rail to title. */
 [data-theme=lcars] .rail{--rail-inset:168px}
@@ -200,4 +200,9 @@
 }
 @media(max-width:850px){[data-theme=lcars] .rail{--rail-inset:119px}}
 @media(max-width:600px){[data-theme=lcars] .rail{--rail-inset:22px}}
-@media(prefers-reduced-motion:reduce){[data-theme=lcars] .lcars-sequence i:nth-child(n),[data-theme=lcars] .rail i:nth-child(2){transition:none!important}}
+[data-theme=lcars][data-lcars-motion=off] .lcars-sequence i:nth-child(n),[data-theme=lcars][data-lcars-motion=off] .rail i:nth-child(2){transition:none!important}
+
+/* 0.1.7 — explicit LCARS motion preference; other themes respect system settings. */
+[data-theme=lcars][data-lcars-motion=off] *,[data-theme=lcars][data-lcars-motion=off] *::before,[data-theme=lcars][data-lcars-motion=off] *::after{animation:none!important;transition:none!important}
+[data-theme=lcars] .lcars-sequence i{min-height:24px}
+[data-theme=lcars] .lcars-sequence i:nth-child(n),[data-theme=lcars] .rail i:nth-child(2){transition:background-color .28s ease-in-out}
