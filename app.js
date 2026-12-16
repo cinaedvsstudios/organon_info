@@ -219,9 +219,57 @@
     for(const mount of mounts)mount();rebuilding=false;updateClocks();
   }
   function renderService(){const area=$("service-page");area.replaceChildren();const c={id:"service-"+page,type:page,config:serviceConfigs[page]};const {card,mount}=makeCard(c,true);card.classList.add("service-card");area.append(card);mount();updateClocks()}
-  function navigate(next){
+  function switchPage(next){
     if(next===page)return;captureLayout();save();page=next;$("lcars-side-page").textContent="01 / "+(page==="dashboard"?"Dashboard":modules[page].name);document.querySelectorAll("[data-page]").forEach(b=>b.setAttribute("aria-current",b.dataset.page===page?"page":"false"));$("page-title").textContent=page==="dashboard"?"Dashboard":modules[page].name;$("page-subtitle").textContent=page==="dashboard"?"Your information, at a glance.":modules[page].description;
     dashboard.hidden=page!=="dashboard";$("dashboard-actions").hidden=page!=="dashboard";$("service-page").hidden=page==="dashboard";if(page==="dashboard"){$("service-page").replaceChildren();renderDashboard()}else renderService();
+  }
+  // Animate each visible card in place, not its GridStack wrapper.
+  // Keep the frame geometry intact while the interior fades to black.
+  let navigating=false,pendingPage=null;
+  const motionAllowed=()=>state.theme==="lcars"&&state.lcarsMotion&&!document.hidden&&typeof Element.prototype.animate==="function";
+  const activeView=()=>page==="dashboard"?dashboard:$("service-page");
+  function transitionCards(view){
+    return Array.from(view.querySelectorAll(".card")).map(card=>{
+      const cover=el("div",undefined,"lcars-transition-cover");
+      cover.setAttribute("aria-hidden","true");card.append(cover);
+      return {card,cover,animations:[]};
+    });
+  }
+  async function playCards(items,part,frames,options){
+    const animations=items.map(item=>{
+      const animation=item[part].animate(frames,{...options,fill:"both"});
+      item.animations.push(animation);return animation.finished.catch(()=>{});
+    });
+    await Promise.all(animations);
+  }
+  function cleanTransition(items){
+    for(const item of items){for(const a of item.animations)a.cancel();item.cover.remove()}
+  }
+  async function navigate(next){
+    if(navigating){pendingPage=next;return}
+    if(next===page)return;
+    if(!motionAllowed()){switchPage(next);return}
+    navigating=true;
+    const outgoingView=activeView();let incomingView=null,outgoing=[],incoming=[];
+    try{
+      outgoingView.inert=true;outgoing=transitionCards(outgoingView);
+      await playCards(outgoing,"cover",[{transform:"translateY(100%)"},{transform:"translateY(-20%)"}],{duration:280,easing:"ease-in-out"});
+      if(motionAllowed())await playCards(outgoing,"card",[{transform:"scale(1)",opacity:1},{transform:"scale(.015)",opacity:1,offset:.87},{transform:"scale(0)",opacity:0}],{duration:260,easing:"cubic-bezier(.55,.05,.75,.35)"});
+      switchPage(next);
+      incomingView=activeView();incomingView.inert=true;
+      cleanTransition(outgoing);outgoing=[];
+      if(motionAllowed()){
+        incoming=transitionCards(incomingView);
+        for(const item of incoming)item.cover.style.transform="translateY(-20%)";
+        await playCards(incoming,"card",[{transform:"scale(0)",opacity:0},{transform:"scale(.015)",opacity:1,offset:.13},{transform:"scale(1)",opacity:1}],{duration:260,easing:"cubic-bezier(.25,.65,.45,.95)"});
+        await playCards(incoming,"cover",[{transform:"translateY(-20%)"},{transform:"translateY(100%)"}],{duration:280,easing:"ease-in-out"});
+      }
+    }finally{
+      cleanTransition(outgoing);cleanTransition(incoming);
+      outgoingView.inert=false;if(incomingView)incomingView.inert=false;
+      navigating=false;const queued=pendingPage;pendingPage=null;
+      if(queued&&queued!==page)navigate(queued);
+    }
   }
   document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));
   $("edit-layout").addEventListener("click",()=>{editing=!editing;$("edit-layout").setAttribute("aria-pressed",String(editing));$("edit-layout").textContent=editing?"Done editing":"Edit layout";dashboard.classList.toggle("editing",editing);if(grid){grid.enableMove(editing);grid.enableResize(editing)}captureLayout();save()});
