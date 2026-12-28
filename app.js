@@ -39,7 +39,7 @@
     if(own(extras.modules,type))return extras.modules[type].clean(c);
     if(type==="currency"&&currencyCode(c?.base)&&currencyCode(c?.quote)&&Number.isFinite(c.amount)&&c.amount>=0&&Number.isFinite(c.amount*1000000))return {base:c.base,quote:c.quote,amount:c.amount};
     if(type==="holidays"&&countryCode(c?.country)&&regionCode(c?.region,c.country))return {country:c.country,region:c.region};
-    if(type==="clock")return {zone:validZone(c?.zone)?c.zone:"Europe/Berlin"};
+    if(type==="clock")return {zone:validZone(c?.zone)?c.zone:"Europe/Berlin",size:["s","m","l","xl"].includes(c?.size)?c.size:"m",hour12:c?.hour12===true,seconds:c?.seconds!==false,showDate:c?.showDate!==false};
     if(type==="weather"&&typeof c?.name==="string"&&c.name.trim()&&c.name.length<=150&&Number.isFinite(c.lat)&&Math.abs(c.lat)<=90&&Number.isFinite(c.lon)&&Math.abs(c.lon)<=180)return {name:c.name,lat:c.lat,lon:c.lon};
     if(type==="transport"&&c?.mode==="route"&&typeof c.id==="string"&&c.id.length<=100&&typeof c.name==="string"&&c.name.length<=100)return {mode:"route",id:c.id,name:c.name,product:typeof c.product==="string"?c.product.slice(0,40):""};
     if(type==="transport"&&typeof c?.id==="string"&&c.id.length<=100&&typeof c?.name==="string"&&c.name.length<=150)return {id:c.id,name:c.name};
@@ -187,11 +187,24 @@
       }catch(err){options.replaceChildren(el("p",err.message,"muted"))}finally{search.disabled=false}});
     const refresh=el("button","Refresh");refresh.classList.add("card-config");refresh.type="button";refresh.addEventListener("click",()=>update(true));body.append(refresh);const source=el("a","Weather data: Open-Meteo");source.href="https://open-meteo.com/";source.target="_blank";source.rel="noopener noreferrer";const attribution=el("p");attribution.append(source);body.append(attribution);update();
   }
-  function updateClocks(){const now=new Date();if($("neon-clock"))$("neon-clock").textContent=now.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});if($("neon-today"))$("neon-today").textContent=now.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||"Local";$("lcars-time").textContent=new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit",hour12:false}).format(now);$("lcars-date").textContent=new Intl.DateTimeFormat("en-GB",{dateStyle:"full"}).format(now);$("lcars-zone").textContent=zone.split("/").pop().replaceAll("_"," ");$("lcars-timezone").textContent=zone.replaceAll("_"," ");document.querySelectorAll("[data-clock-zone]").forEach(t=>{const z=t.dataset.clockZone,now=new Date();t.querySelector(".metric").textContent=new Intl.DateTimeFormat("en-GB",{timeZone:z,hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(now);t.querySelector(".clock-date").textContent=new Intl.DateTimeFormat("en-GB",{timeZone:z,dateStyle:"full"}).format(now)})}
+  function updateClocks(){const now=new Date();if($("neon-clock"))$("neon-clock").textContent=now.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});if($("neon-today"))$("neon-today").textContent=now.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||"Local";$("lcars-time").textContent=new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit",hour12:false}).format(now);$("lcars-date").textContent=new Intl.DateTimeFormat("en-GB",{dateStyle:"full"}).format(now);$("lcars-zone").textContent=zone.split("/").pop().replaceAll("_"," ");$("lcars-timezone").textContent=zone.replaceAll("_"," ");document.querySelectorAll("[data-clock-zone]").forEach(t=>{const z=t.dataset.clockZone,now=new Date(),h12=t.dataset.clockHour12==="true",sec=t.dataset.clockSeconds!=="false",dateOn=t.dataset.clockShowDate!=="false";const o={timeZone:z,hour:"2-digit",minute:"2-digit",hour12:h12};if(sec)o.second="2-digit";t.querySelector(".metric").textContent=new Intl.DateTimeFormat("en-GB",o).format(now);const d=t.querySelector(".clock-date");d.hidden=!dateOn;if(dateOn)d.textContent=new Intl.DateTimeFormat("en-GB",{timeZone:z,dateStyle:"full"}).format(now)})}
+  const clockMetricSize={s:"1.6rem",m:"2.6rem",l:"4rem",xl:"6rem"};
   function renderClock(body,c,onChange){
-    const t=el("div");t.dataset.clockZone=c.zone;t.append(el("div","--:--:--","metric"),el("div","","clock-date"),el("p",c.zone,"muted"));body.append(t);
-    const l=el("label","Time zone (IANA)"),i=el("input",undefined,"weather-input");i.value=c.zone;i.required=true;const f=el("form",undefined,"card-config");l.append(i);const b=el("button","Set time zone");b.type="submit";const s=el("p","","muted");f.append(l,b,s);body.append(f);
-    f.addEventListener("submit",e=>{e.preventDefault();if(!validZone(i.value.trim())){s.textContent="Enter a valid IANA zone, e.g. Europe/Berlin.";return}onChange({zone:i.value.trim()})});updateClocks();
+    const size=clockMetricSize[c.size]?c.size:"m";
+    const t=el("div");t.className="clock-widget";t.dataset.clockZone=c.zone;t.dataset.clockHour12=String(c.hour12===true);t.dataset.clockSeconds=String(c.seconds!==false);t.dataset.clockShowDate=String(c.showDate!==false);
+    const metric=el("div","--:--:--","metric");metric.style.fontSize=clockMetricSize[size];const date=el("div","","clock-date");date.hidden=c.showDate===false;
+    t.append(metric,date,el("p",c.zone,"muted"));body.append(t);
+    const l=el("label","Time zone (IANA)"),i=el("input",undefined,"weather-input");i.value=c.zone;i.required=true;
+    const f=el("form",undefined,"card-config");l.append(i);
+    const lab=(text,node)=>{const w=el("label",text);w.append(node);return w};
+    const sz=el("select"),fmt=el("select"),sec=el("select"),dt=el("select");
+    for(const [k,v] of [["s","Small"],["m","Medium"],["l","Large"],["xl","Extra large"]])sz.append(new Option(v,k));sz.value=size;
+    fmt.append(new Option("24-hour","24"),new Option("12-hour","12"));fmt.value=c.hour12===true?"12":"24";
+    sec.append(new Option("Seconds shown","on"),new Option("Seconds hidden","off"));sec.value=c.seconds===false?"off":"on";
+    dt.append(new Option("Date shown","on"),new Option("Date hidden","off"));dt.value=c.showDate===false?"off":"on";
+    const b=el("button","Save clock settings");b.type="submit";const s=el("p","","muted");
+    f.append(l,lab("Size",sz),lab("Format",fmt),lab("Seconds",sec),lab("Date",dt),b,s);body.append(f);
+    f.addEventListener("submit",e=>{e.preventDefault();const zone=i.value.trim();if(!validZone(zone)){s.textContent="Enter a valid IANA zone, e.g. Europe/Berlin.";return}onChange({zone,size:sz.value,hour12:fmt.value==="12",seconds:sec.value==="on",showDate:dt.value==="on"})});updateClocks();
   }
   // Reuse the established Organon Transit request/validation contract.
   // Source: Organon/tools/transit/index.html; VBB primary, BVG fallback.
