@@ -25,13 +25,14 @@
   const own=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
   const hex=v=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v);
   const bounded=(v,d,min,max)=>Number.isInteger(v)?Math.min(max,Math.max(min,v)):d;
+  const GRID_COLS=36,LEGACY_GRID_COLS=12,GRID_DEFAULT_W=12;
   const uid=()=>globalThis.crypto?.randomUUID?.()||"card-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10);
   const validZone=z=>{try{new Intl.DateTimeFormat("en",{timeZone:z});return typeof z==="string"&&z.length<=100}catch{return false}};
   const defaultConfig=type=>own(extras.modules,type)?extras.modules[type].defaults():type==="currency"?{base:"EUR",quote:"USD",amount:1}:type==="holidays"?{country:"DE",region:"DE-BE"}:type==="clock"?{zone:"Europe/Berlin"}:type==="weather"?{name:"Berlin, Germany",lat:52.52,lon:13.405}:{id:"",name:""};
-  const freshCard=(type,x=0,y=0)=>({id:uid(),type,design:"classic",refreshInterval:0,notifyChanges:false,x,y,w:4,h:["weather","holidays"].includes(type)?4:3,config:defaultConfig(type)});
+  const freshCard=(type,x=0,y=0)=>({id:uid(),type,design:"classic",refreshInterval:0,notifyChanges:false,x,y,w:GRID_DEFAULT_W,h:["weather","holidays"].includes(type)?4:3,config:defaultConfig(type)});
   const defaultNavigation=()=>({top:["clock","weather","transport","currency","holidays"].map(target=>({target,label:""})),left:[{target:"dashboard",label:"Overview"},...["clock","weather","transport","currency","holidays"].map(target=>({target,label:""}))]});
   function attachCards(s){Object.defineProperty(s,"cards",{configurable:true,enumerable:false,get(){return (s.overviews.find(o=>o.id===s.activeOverview)||s.overviews[0]).cards},set(cards){(s.overviews.find(o=>o.id===s.activeOverview)||s.overviews[0]).cards=cards}});return s}
-  const defaults=()=>attachCards({version:1,theme:"organon",lcarsMotion:true,lcarsSpeed:50,lcarsTransitionSpeed:50,appearances:{},textSize:100,iconSize:100,cycleInterval:0,lcarsSound:false,activeOverview:"overview-1",navigation:defaultNavigation(),overviews:[{id:"overview-1",name:"Overview 1",cards:[freshCard("clock",0,0),freshCard("weather",4,0),freshCard("transport",8,0)]}]});
+  const defaults=()=>attachCards({version:1,gridColumns:GRID_COLS,theme:"organon",lcarsMotion:true,lcarsSpeed:50,lcarsTransitionSpeed:50,appearances:{},textSize:100,iconSize:100,cycleInterval:0,lcarsSound:false,activeOverview:"overview-1",navigation:defaultNavigation(),overviews:[{id:"overview-1",name:"Overview 1",cards:[freshCard("clock",0,0),freshCard("weather",12,0),freshCard("transport",24,0)]}]});
   const countryCode=v=>typeof v==="string"&&/^[A-Z]{2}$/.test(v);
   const currencyCode=v=>typeof v==="string"&&/^[A-Z]{3}$/.test(v);
   const regionCode=(v,country)=>typeof v==="string"&&(v===""||(/^[A-Z]{2}-[A-Z0-9]{1,3}$/.test(v)&&v.startsWith(country+"-")));
@@ -47,7 +48,7 @@
   }
   function validate(raw){
     if(!raw||raw.version!==1||(!Array.isArray(raw.cards)&&!Array.isArray(raw.overviews))||!own(themes,raw.theme))throw Error("Unsupported or invalid Organon Info settings file.");
-    const result={version:1,theme:raw.theme,lcarsMotion:raw.lcarsMotion!==false,lcarsSpeed:bounded(raw.lcarsSpeed,50,25,200),lcarsTransitionSpeed:bounded(raw.lcarsTransitionSpeed,bounded(raw.lcarsSpeed,50,25,200),25,200),appearances:{},textSize:bounded(raw.textSize,100,80,150),iconSize:bounded(raw.iconSize,100,75,175),cycleInterval:[0,15,30,60,120,300].includes(raw.cycleInterval)?raw.cycleInterval:0,lcarsSound:raw.lcarsSound===true,overviews:[],navigation:defaultNavigation(),activeOverview:""}, ids=new Set();
+    const result={version:1,gridColumns:GRID_COLS,theme:raw.theme,lcarsMotion:raw.lcarsMotion!==false,lcarsSpeed:bounded(raw.lcarsSpeed,50,25,200),lcarsTransitionSpeed:bounded(raw.lcarsTransitionSpeed,bounded(raw.lcarsSpeed,50,25,200),25,200),appearances:{},textSize:bounded(raw.textSize,100,80,150),iconSize:bounded(raw.iconSize,100,75,175),cycleInterval:[0,15,30,60,120,300].includes(raw.cycleInterval)?raw.cycleInterval:0,lcarsSound:raw.lcarsSound===true,overviews:[],navigation:defaultNavigation(),activeOverview:""}, ids=new Set();
     for(const [key,a] of Object.entries(raw.appearances||{})){
       if(!own(themes,key)||!a||typeof a!=="object")continue;
       const colors={};for(const role of Object.keys(labels))if(hex(a.colors?.[role]))colors[role]=a.colors[role];
@@ -57,10 +58,11 @@
     for(const c of cards){
       if(!c||!own(modules,c.type))throw Error("Unknown card type.");
       let id=typeof c.id==="string"&&/^[a-zA-Z0-9_-]{1,80}$/.test(c.id)&&!ids.has(c.id)?c.id:uid();ids.add(id);
-      const w=bounded(c.w,4,2,12),h=bounded(c.h,3,2,12);
-      clean.push({id,type:c.type,design:own(cardDesigns,c.design)?c.design:"classic",refreshInterval:modules[c.type].refreshable&&[0,60,300,900,1800,3600].includes(c.refreshInterval)?c.refreshInterval:0,notifyChanges:modules[c.type].refreshable===true&&c.notifyChanges===true,x:bounded(c.x,0,0,12-w),y:bounded(c.y,0,0,10000),w,h,config:cleanConfig(c.type,c.config)});
+      const w=bounded(Number.isInteger(c.w)?c.w*gridScale:c.w,GRID_DEFAULT_W,6,GRID_COLS),h=bounded(c.h,3,2,12);
+      clean.push({id,type:c.type,design:own(cardDesigns,c.design)?c.design:"classic",refreshInterval:modules[c.type].refreshable&&[0,60,300,900,1800,3600].includes(c.refreshInterval)?c.refreshInterval:0,notifyChanges:modules[c.type].refreshable===true&&c.notifyChanges===true,x:bounded(Number.isInteger(c.x)?c.x*gridScale:c.x,0,0,GRID_COLS-w),y:bounded(c.y,0,0,10000),w,h,config:cleanConfig(c.type,c.config)});
     }
     return clean;}
+    const gridScale=raw.gridColumns===GRID_COLS?1:GRID_COLS/LEGACY_GRID_COLS;
     const overviews=Array.isArray(raw.overviews)&&raw.overviews.length?raw.overviews:[{id:"overview-1",name:"Overview 1",cards:raw.cards||[]}];
     const overviewIds=new Set();
     for(const o of overviews){if(!o||!Array.isArray(o.cards))throw Error("Invalid overview.");
@@ -404,16 +406,16 @@
     card.querySelector(".remove").addEventListener("click",()=>{captureLayout();state.cards=state.cards.filter(x=>x.id!==c.id);renderDashboard();save()});
     const move=delta=>{captureLayout();const i=state.cards.findIndex(x=>x.id===c.id),j=i+delta;if(j<0||j>=state.cards.length)return;[state.cards[i],state.cards[j]]=[state.cards[j],state.cards[i]];repack();renderDashboard();save()};
     card.querySelector(".move-up").addEventListener("click",()=>move(-1));card.querySelector(".move-down").addEventListener("click",()=>move(1));
-    card.querySelector(".resize").addEventListener("click",()=>{captureLayout();c.w=c.w<6?6:c.w<12?12:4;c.h=c.h===3?4:3;repack();renderDashboard();save()});
+    card.querySelector(".resize").addEventListener("click",()=>{captureLayout();c.w=c.w<18?18:c.w<36?36:12;c.h=c.h===3?4:3;repack();renderDashboard();save()});
     // Populate after attaching to the DOM, so asynchronous results can test isConnected.
     return {card,mount:()=>content(card,c,onChange)};
   }
-  function repack(){let x=0,y=0,rowHeight=0;for(const c of state.cards){if(x+c.w>12){x=0;y+=rowHeight;rowHeight=0}c.x=x;c.y=y;x+=c.w;rowHeight=Math.max(rowHeight,c.h)}}
+  function repack(){let x=0,y=0,rowHeight=0;for(const c of state.cards){if(x+c.w>GRID_COLS){x=0;y+=rowHeight;rowHeight=0}c.x=x;c.y=y;x+=c.w;rowHeight=Math.max(rowHeight,c.h)}}
   const dashboard=$("dashboard");
   function captureLayout(){
     if(!grid||rebuilding||page!=="dashboard")return;
     const saved=grid.save(false);if(!Array.isArray(saved))return;
-    for(const n of saved){const c=state.cards.find(x=>x.id===String(n.id));if(c){c.x=n.x??0;c.y=n.y??0;c.w=n.w??4;c.h=n.h??3}}
+    for(const n of saved){const c=state.cards.find(x=>x.id===String(n.id));if(c){c.x=n.x??0;c.y=n.y??0;c.w=n.w??GRID_DEFAULT_W;c.h=n.h??3}}
     state.cards.sort((a,b)=>a.y-b.y||a.x-b.x);
   }
   function renderFeatured(){
@@ -429,10 +431,10 @@
     const mounts=[];
     for(const c of state.cards){const item=el("div",undefined,"grid-stack-item"),wrap=el("div",undefined,"grid-stack-item-content"),{card,mount}=makeCard(c);
       for(const k of ["id","x","y","w","h"])item.setAttribute("gs-"+k,String(c[k]));
-      item.setAttribute("gs-min-w","2");item.setAttribute("gs-min-h","2");item.style.setProperty("--span",c.w);item.style.setProperty("--height",c.h*100+"px");wrap.append(card);item.append(wrap);dashboard.append(item);mounts.push(mount)}
+      item.setAttribute("gs-min-w","6");item.setAttribute("gs-min-h","2");item.style.setProperty("--span",c.w);item.style.setProperty("--height",c.h*100+"px");wrap.append(card);item.append(wrap);dashboard.append(item);mounts.push(mount)}
     if(!state.cards.length)dashboard.append(el("p","No cards yet. Choose Add card to begin.","empty"));
     if(window.GridStack&&state.cards.length&&page==="dashboard"){
-      try{dashboard.classList.remove("fallback");grid=GridStack.init({column:12,cellHeight:100,margin:6,animate:true,handle:".card-head",columnOpts:{breakpoints:[{w:600,c:1},{w:900,c:6}]}},dashboard);grid.enableMove(editing);grid.enableResize(editing);grid.on("change",()=>{if(!rebuilding){captureLayout();save()}});$("notice").textContent=""}
+      try{dashboard.classList.remove("fallback");grid=GridStack.init({column:GRID_COLS,cellHeight:100,margin:6,animate:true,handle:".card-head",columnOpts:{breakpoints:[{w:600,c:1},{w:900,c:18}]}},dashboard);grid.enableMove(editing);grid.enableResize(editing);grid.on("change",()=>{if(!rebuilding){captureLayout();save()}});$("notice").textContent=""}
       catch(e){grid=null;dashboard.classList.add("fallback");$("notice").textContent="Drag-and-resize unavailable. Use edit controls to move or resize cards."}
     }else if(!window.GridStack)$("notice").textContent="GridStack unavailable. Use edit controls to move or resize cards.";
     for(const mount of mounts)mount();rebuilding=false;updateClocks();
