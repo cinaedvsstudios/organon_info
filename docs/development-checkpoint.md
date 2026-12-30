@@ -36,6 +36,13 @@ Owner said "make it so, change the repo to public." Supersedes the previous not-
 ## Repository visibility — 16 December 2026, 00:23 Berlin
 Owner changed visibility in GitHub. Authenticated repository metadata independently confirms cinaedvsstudios/organon_info (ID 1498403874), default branch main, visibility PUBLIC, admin access. Visibility blocker resolved. Local source commit/push and hosting/deployment remain unverified; browser and live API acceptance still outstanding.
 
+## 30 December 2026 — 0.1.22 (local source, not pushed)
+
+Source written: fixed top clock/date removed from Neon and LCARS (markup, updateClocks writes); grid 12 to 36 columns with one-time layout migration (`gridColumns`); clock card S/M/L/XL, 12/24h, seconds, date; Raw design (no title/icon/background/border/shadow/padding); version and ?v= params 0.1.22.
+Superseded: the fixed local clock header as part of the approved Picard/LCARS look (docs/theme-design.md).
+Not done: drag/placement into the top row (the empty `top-slot` placeholder was removed; cards use the normal grid, so they can be placed at the top, which now stays empty if no cards).
+Verification: file writes and tree-sitter syntax only. No browser test performed; manual visual testing required (layout migration, 36-col snapping, Raw, clock sizes, LCARS without readout).
+
 ## 16 December 2026 — 00:34 Berlin
 Owner rejected v0.1.0 LCARS layout. v0.1.1 restores approved geometry, red scrollbars, red/orange signals independent of cyan, line-art weather icons, compact card controls and segmented animations. Runtime files and smoke test committed to main at 45474ee877aa870c44abce894f4bc250466143bb. Static syntax and smoke checks passed. Browser acceptance skipped (Playwright absent in isolated interpreter); Pages rendering not yet visually verified. Other theme frames and saved layout retained. Local Git checkout may require reconciliation with remote commit before another push.
 

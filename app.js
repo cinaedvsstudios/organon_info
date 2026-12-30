@@ -21,7 +21,7 @@
   const extras=window.OrganonExtras;
   Object.assign(modules,extras.modules);
   for(const key of ["weather","transport","currency","holidays"])modules[key].refreshable=true;
-  const cardDesigns={classic:"Classic",technical:"Technical",instrument:"Instrument",minimal:"Minimal"};
+  const cardDesigns={classic:"Classic",technical:"Technical",instrument:"Instrument",minimal:"Minimal",raw:"Raw"};
   const own=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
   const hex=v=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v);
   const bounded=(v,d,min,max)=>Number.isInteger(v)?Math.min(max,Math.max(min,v)):d;
@@ -189,7 +189,7 @@
       }catch(err){options.replaceChildren(el("p",err.message,"muted"))}finally{search.disabled=false}});
     const refresh=el("button","Refresh");refresh.classList.add("card-config");refresh.type="button";refresh.addEventListener("click",()=>update(true));body.append(refresh);const source=el("a","Weather data: Open-Meteo");source.href="https://open-meteo.com/";source.target="_blank";source.rel="noopener noreferrer";const attribution=el("p");attribution.append(source);body.append(attribution);update();
   }
-  function updateClocks(){const now=new Date();if($("neon-clock"))$("neon-clock").textContent=now.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});if($("neon-today"))$("neon-today").textContent=now.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||"Local";$("lcars-time").textContent=new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit",hour12:false}).format(now);$("lcars-date").textContent=new Intl.DateTimeFormat("en-GB",{dateStyle:"full"}).format(now);$("lcars-zone").textContent=zone.split("/").pop().replaceAll("_"," ");$("lcars-timezone").textContent=zone.replaceAll("_"," ");document.querySelectorAll("[data-clock-zone]").forEach(t=>{const z=t.dataset.clockZone,now=new Date(),h12=t.dataset.clockHour12==="true",sec=t.dataset.clockSeconds!=="false",dateOn=t.dataset.clockShowDate!=="false";const o={timeZone:z,hour:"2-digit",minute:"2-digit",hour12:h12};if(sec)o.second="2-digit";t.querySelector(".metric").textContent=new Intl.DateTimeFormat("en-GB",o).format(now);const d=t.querySelector(".clock-date");d.hidden=!dateOn;if(dateOn)d.textContent=new Intl.DateTimeFormat("en-GB",{timeZone:z,dateStyle:"full"}).format(now)})}
+  function updateClocks(){const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||"Local";if($("lcars-zone"))$("lcars-zone").textContent=zone.split("/").pop().replaceAll("_"," ");document.querySelectorAll("[data-clock-zone]").forEach(t=>{const z=t.dataset.clockZone,now=new Date(),h12=t.dataset.clockHour12==="true",sec=t.dataset.clockSeconds!=="false",dateOn=t.dataset.clockShowDate!=="false";const o={timeZone:z,hour:"2-digit",minute:"2-digit",hour12:h12};if(sec)o.second="2-digit";t.querySelector(".metric").textContent=new Intl.DateTimeFormat("en-GB",o).format(now);const d=t.querySelector(".clock-date");d.hidden=!dateOn;if(dateOn)d.textContent=new Intl.DateTimeFormat("en-GB",{timeZone:z,dateStyle:"full"}).format(now)})}
   const clockMetricSize={s:"1.6rem",m:"2.6rem",l:"4rem",xl:"6rem"};
   function renderClock(body,c,onChange){
     const size=clockMetricSize[c.size]?c.size:"m";

@@ -293,6 +293,11 @@
 .card[data-design=instrument] .card-track{height:5px;margin:0 12px 5px;border-radius:4px}
 .card[data-design=minimal]{border:1px solid color-mix(in srgb,var(--primary) 55%,var(--card));border-radius:6px;box-shadow:none;background:var(--card)}
 .card[data-design=minimal] .card-head{background:transparent;border:0;padding:10px 12px 0;min-height:32px;color:var(--muted)}
+.card[data-design=raw]{container-type:inline-size;border:0;border-radius:0;background:transparent;box-shadow:none;outline:0;backdrop-filter:none}
+.card[data-design=raw] .card-head h3,.card[data-design=raw] .card-icon,.card[data-design=raw] .card-track,.card[data-design=raw]::before,.card[data-design=raw]::after{display:none}
+.card[data-design=raw] .card-head{background:transparent;border:0;box-shadow:none;padding:0;min-height:0}
+.card[data-design=raw] .card-body{background:transparent;border:0;padding:0}
+.card[data-design=raw] [data-clock-zone],.card[data-design=raw] .weather-summary{background:transparent;border:0;box-shadow:none;padding:0}
 .card[data-design=minimal] .card-head::before{display:none}
 .card[data-design=minimal] .card-head h3{font-size:.78rem;letter-spacing:.13em;text-transform:uppercase}
 .card[data-design=minimal] .card-body{padding:12px}

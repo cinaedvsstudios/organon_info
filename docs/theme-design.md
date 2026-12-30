@@ -88,6 +88,12 @@ The shared source register is maintained in the local OrganonGallery repository 
 - Picard LCARS: moving cyan/blue or red-orange segments along dark rails, sequential dots, scanning lines and technical readout transitions. Preserve the approved dark palette and Antonio typography; no wreath or classic LCARS colours.
 - 8-bit: stepped pixel animation, blinking cursors, travelling square dots, segmented progress and sprite-style weather icons. Preserve the approved dark green default.
 - Modern Neon: smooth colour gradients, gentle glowing indicators, animated colourful icons and smooth data transitions.
+
+### Superseded in 0.1.22 (local source)
+- The fixed local clock/date header (Neon) and LCARS time readout are removed; any time display is now an optional Clock card. Earlier statements here describing them as part of the approved look are superseded.
+- Dashboard grid is 36 columns (was 12); older saved layouts are migrated once.
+- New per-card design "Raw": content and buttons only, no title, icon, background, border, shadow or padding.
+- Clock card: S/M/L/XL size, 12/24h, seconds, date toggles. Status: written, not browser-tested.
 - Proposed shared implementation: CSS keyframes and lightweight SVG where suitable, use theme colour variables, keep motion independent from data polling, avoid rapid flashing and distracting movement, support reduced-motion preferences and pause unnecessary animation in hidden tabs. Test performance on Chromebook/mobile and maintain legibility. An optional motion setting is a proposal, not yet locked.
 - Separate decorative movement from real connection/data status; do not imply live activity that is not actually occurring.
 - Candidate for reusable Organon Gallery module: Animated Indicators & Effects, with standalone previews for each motion pattern and theme/palette compatibility. Inspect existing Gallery elements before adding duplicates.

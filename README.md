@@ -31,7 +31,7 @@ A standalone, card-based information dashboard in the Organon ecosystem.
 
 ## Run the development build
 
-Open index.html in Chrome, or use https://cinaedvsstudios.github.io/organon_info/. Current runtime release: **0.1.21**.
+Open index.html in Chrome, or use https://cinaedvsstudios.github.io/organon_info/. Current runtime release (local source, not deployed): **0.1.22**. Changes: no fixed top clock/date in any theme; 36-column snapping grid; clock card size/format settings; Raw card design.
 
 - 39 information and utility card types, with Classic, Technical, Instrument and Minimal designs.
 - Four distinct theme layouts: Organon Default, LCARS 2400, 8-bit and Modern Neon; 21 Gallery palettes and custom colours.
